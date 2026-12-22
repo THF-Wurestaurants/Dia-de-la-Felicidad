@@ -1,13 +1,13 @@
-/* Estilo Día de la Felicidad · Wu Restaurantes (paleta temporal hasta tener logo y fondo) */
+/* Estilo Día de la Felicidad · Wu Restaurantes (navideño, basado en el logo del evento) */
 :root {
-    --bg-top: #2F6FE4;
-    --bg-mid: #1A3FA0;
-    --bg-bottom: #0D1E55;
+    --bg-top: #1E6B45;
+    --bg-mid: #0E4A2F;
+    --bg-bottom: #06281A;
     --ink: #191413;
     --red: #D0312A;
     --red-deep: #BF0C22;
     --orange: #F58220;
-    --yellow: #FFC20E;
+    --yellow: #F2C14E;
     --lime: #2EC4B6;
     --coral: #FF6B6B;
     --pink: #FF8FC7;
@@ -27,11 +27,11 @@ body {
     font-family: 'Inter', Arial, sans-serif;
     color: var(--text);
     background:
-        radial-gradient(circle at 12% 18%, rgba(255, 194, 14, .55) 0 5px, transparent 6px),
-        radial-gradient(circle at 86% 12%, rgba(255, 107, 107, .6) 0 6px, transparent 7px),
-        radial-gradient(circle at 78% 38%, rgba(46, 196, 182, .6) 0 4px, transparent 5px),
-        radial-gradient(circle at 8% 62%, rgba(255, 143, 199, .55) 0 5px, transparent 6px),
-        radial-gradient(circle at 92% 74%, rgba(255, 194, 14, .5) 0 4px, transparent 5px),
+        radial-gradient(circle at 12% 18%, rgba(242, 193, 78, .6) 0 5px, transparent 6px),
+        radial-gradient(circle at 86% 12%, rgba(255, 255, 255, .5) 0 4px, transparent 7px),
+        radial-gradient(circle at 78% 38%, rgba(220, 40, 40, .55) 0 5px, transparent 5px),
+        radial-gradient(circle at 8% 62%, rgba(255, 255, 255, .45) 0 3px, transparent 6px),
+        radial-gradient(circle at 92% 74%, rgba(242, 193, 78, .5) 0 4px, transparent 5px),
         radial-gradient(ellipse 120% 70% at 50% 0%, var(--bg-top) 0%, var(--bg-mid) 45%, var(--bg-bottom) 100%) var(--bg-bottom) no-repeat;
     background-attachment: fixed;
     min-height: 100vh;
@@ -64,7 +64,7 @@ main {
     text-align: center;
 }
 
-.event-logo { width: min(78vw, 320px); height: auto; display: block; margin: 0 auto 20px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.45)); }
+.event-logo { width: min(88vw, 360px); height: auto; display: block; margin: 0 auto 20px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.45)); }
 .event-logo-text {
     font-family: 'Poppins', Arial, sans-serif;
     font-weight: 800;
