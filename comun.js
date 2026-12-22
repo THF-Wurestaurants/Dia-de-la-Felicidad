@@ -2,8 +2,8 @@
 
 // ⚠️ Datos de Supabase (Project Settings → API). Mientras estén vacíos, el sistema
 // funciona en MODO PRUEBA: usa datos/datos_prueba.js y guarda en este navegador.
-const SUPABASE_URL = '';
-const SUPABASE_KEY = '';
+const SUPABASE_URL = 'https://baieyuyzntqhxtytxlwi.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_EDOpgC9kFoQcc7RiSqPjDw_3ASZJnpq';
 const TABLA = 'asistentes';
 
 const MODO_PRUEBA = !SUPABASE_URL || !SUPABASE_KEY;
