@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#1A3FA0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Día de la Felicidad · Registro de Ingreso</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="datos/datos_prueba.js"></script>
+</head>
+<body>
+
+    <main>
+        <img class="event-logo" src="assets/logo-evento.png" alt="Día de la Felicidad"
+             onerror="this.hidden = true; document.getElementById('logo-texto').hidden = false;">
+        <h1 class="event-logo-text" id="logo-texto" hidden><span>EL DÍA DE LA</span>FELICIDAD</h1>
+
+        <!-- Paso 1: ingresar documento -->
+        <section class="card" id="form-screen">
+            <h2>Registra tu asistencia</h2>
+            <p>Ingresa tu DNI, Carné de Extranjería o Pasaporte</p>
+            <form onsubmit="event.preventDefault(); buscar();">
+                <input type="text" id="documento" placeholder="Número de documento"
+                       autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search">
+                <button type="submit" class="btn btn-primary" id="btn-buscar">
+                    <span class="star">★</span><span class="btn-label">Buscar mis datos</span>
+                </button>
+            </form>
+            <p class="msg" id="form-msg"></p>
+            <div class="manual-link">
+                <p>¿No te encuentras en la lista?</p>
+                <button type="button" class="btn btn-secondary" onclick="abrirManual()">Agregar manualmente</button>
+            </div>
+        </section>
+
+        <!-- Paso 1c: agregar manualmente (queda pendiente de validación del staff) -->
+        <section class="card" id="manual-screen" hidden>
+            <h2>Agregar manualmente</h2>
+            <p>Tu registro quedará <b>pendiente</b> hasta que el equipo de Talento Humano lo valide en la mesa de ayuda con tu DNI.</p>
+            <form class="form-manual" onsubmit="event.preventDefault(); enviarManual();">
+                <label for="m-doc">Tu DNI, CE o Pasaporte *</label>
+                <input type="text" id="m-doc" autocomplete="off" autocapitalize="characters" spellcheck="false">
+                <label for="m-nombre">Tus nombres y apellidos *</label>
+                <input type="text" id="m-nombre" autocomplete="off" autocapitalize="characters">
+                <label for="m-sede">Local o área donde trabajas *</label>
+                <input type="text" id="m-sede" autocomplete="off" autocapitalize="characters">
+                <label for="m-puesto">Puesto o franquicia</label>
+                <input type="text" id="m-puesto" autocomplete="off" autocapitalize="characters">
+                <label>Tus hijos que vienen hoy *</label>
+                <div id="m-hijos"></div>
+                <button type="button" class="btn-mas" onclick="agregarFilaHijo()">+ Agregar otro hijo</button>
+                <label class="declaro"><input type="checkbox" id="m-declaro"> Declaro que soy anfitrión de Wu Restaurantes y que mis datos son verdaderos.</label>
+                <button type="submit" class="btn btn-primary" id="btn-manual">
+                    <span class="star">➜</span><span class="btn-label">Enviar solicitud</span>
+                </button>
+            </form>
+            <button type="button" class="btn btn-secondary" onclick="volver()">Volver</button>
+            <p class="msg" id="manual-msg"></p>
+        </section>
+
+        <!-- Paso 1b: si el número coincide con más de una persona -->
+        <section class="card" id="choose-screen" hidden>
+            <h2>¿Cuál eres tú?</h2>
+            <p>Encontramos más de una persona con este número. Elige tu nombre.</p>
+            <div class="choices" id="choices"></div>
+            <button type="button" class="btn btn-secondary" onclick="volver()">Ninguno, volver</button>
+        </section>
+
+        <!-- Paso 2: confirmar datos y elegir qué hijos vienen -->
+        <section class="card" id="confirm-screen" hidden>
+            <h2>¿Eres tú?</h2>
+            <p>Revisa tus datos antes de registrar tu ingreso.</p>
+            <div class="data-list">
+                <div class="data-row">
+                    <div class="data-label">Anfitrión</div>
+                    <div class="data-value" id="conf-nombre"></div>
+                </div>
+                <div class="data-row">
+                    <div class="data-label">Documento</div>
+                    <div class="data-value doc" id="conf-doc"></div>
+                </div>
+                <div class="data-row" id="conf-puesto-row">
+                    <div class="data-label" id="conf-puesto-label">Puesto</div>
+                    <div class="data-value cargo" id="conf-puesto"></div>
+                </div>
+                <div class="data-row">
+                    <div class="data-label" id="conf-sede-label">Local</div>
+                    <div class="chips" id="conf-sedes"></div>
+                </div>
+                <div class="data-row" id="conf-hijos-row">
+                    <div class="data-label">¿Quiénes vienen hoy?</div>
+                    <div class="hijos-check" id="conf-hijos"></div>
+                    <p class="ayuda">Desmarca a quien no vino.</p>
+                </div>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-confirmar" onclick="confirmar()">
+                <span class="star">✓</span><span class="btn-label">Registrar mi asistencia</span>
+            </button>
+            <button type="button" class="btn btn-secondary" onclick="volver()">No soy yo, volver</button>
+            <p class="msg" id="confirm-msg"></p>
+        </section>
+        <p class="fine-print">
+            <img src="assets/wu-logo.png" alt="Wu Restaurantes" onerror="this.remove()">
+            Talento Humano y Felicidad<br>¡Juntos somos felicidad!
+        </p>
+    </main>
+
+    <!-- Paso 3: acceso aprobado (se muestra en la puerta) -->
+    <section class="success" id="success-screen" hidden>
+        <div class="check">✓</div>
+        <h1>ACCESO APROBADO</h1>
+        <div class="person">
+            <p class="name" id="ok-nombre"></p>
+            <p class="cargo" id="ok-puesto"></p>
+            <p class="doc" id="ok-doc"></p>
+            <div class="chips" id="ok-sedes"></div>
+        </div>
+        <div class="hijos-ok" id="ok-hijos-box">
+            <p class="titulo" id="ok-hijos-titulo">Ingresan con</p>
+            <div id="ok-hijos"></div>
+        </div>
+        <p class="nota" id="ok-nota" hidden>Tu ingreso ya estaba registrado</p>
+        <div class="aviso">
+            <span class="aviso-icono">🎁</span>
+            <p id="ok-mensaje"></p>
+        </div>
+        <p class="time-label">Hora de registro</p>
+        <p class="time" id="ok-hora"></p>
+    </section>
+
+    <!-- Solicitud manual enviada: NO es un acceso aprobado -->
+    <section class="success pendiente-screen" id="pending-screen" hidden>
+        <div class="check">⏳</div>
+        <h1>SOLICITUD ENVIADA</h1>
+        <p class="estado-pend">Pendiente de validación</p>
+        <div class="person">
+            <p class="name" id="pe-nombre"></p>
+            <p class="doc" id="pe-doc"></p>
+            <div class="chips" id="pe-sedes"></div>
+        </div>
+        <div class="hijos-ok">
+            <p class="titulo">Hijos registrados</p>
+            <div id="pe-hijos"></div>
+        </div>
+        <div class="aviso">
+            <span class="aviso-icono">🪪</span>
+            <p><b>Acércate a la mesa de ayuda</b> con tu DNI para validar tu ingreso.</p>
+        </div>
+        <p class="time-label">Solicitud enviada a las</p>
+        <p class="time" id="pe-hora"></p>
+    </section>
+
+    <script src="comun.js"></script>
+    <script>
+        // Mensaje de la pantalla verde (se puede cambiar aquí)
+        const MENSAJE_EVENTO = '<b>Muestra tu DNI</b> en la entrada para que tus hijos reciban su regalo.';
+
+        let familia = null;   // anfitrión elegido (ver agruparFamilias en comun.js)
+        let grupos = [];      // anfitriones encontrados con el documento buscado
+
+        function mensaje(el, texto, tipo) {
+            el.className = 'msg' + (tipo ? ' ' + tipo : '');
+            el.innerText = texto;
+        }
+
+        function mostrar(id) {
+            ['form-screen', 'choose-screen', 'confirm-screen', 'manual-screen'].forEach(s => $(s).hidden = s !== id);
+        }
+
+        async function buscar() {
+            const documento = $('documento').value.trim();
+            const msg = $('form-msg');
+            const btn = $('btn-buscar');
+
+            if (!documento) { mensaje(msg, 'Por favor ingresa tu número de documento.', 'error'); return; }
+            mensaje(msg, 'Buscando...');
+            btn.disabled = true;
+
+            try {
+                const data = await buscarPorDocumento(documento);
+                if (!data.length) { mensaje(msg, 'Documento no encontrado. Revisa el número o usa "Agregar manualmente".', 'error'); return; }
+
+                mensaje(msg, '');
+                grupos = agruparFamilias(data);
+
+                if (grupos.length === 1) { elegir(0); return; }
+
+                // El número coincide con más de una persona (p. ej. un DNI y un carné de extranjería)
+                $('choices').replaceChildren(...grupos.map((g, i) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'choice';
+                    b.onclick = () => elegir(i);
+                    const n = document.createElement('span');
+                    n.className = 'choice-name';
+                    n.textContent = g.anfitrion;
+                    const s = document.createElement('span');
+                    s.className = 'choice-sede';
+                    s.textContent = [g.etiqueta, g.sedes.join(' · ')].filter(Boolean).join(' — ');
+                    b.append(n, s);
+                    return b;
+                }));
+                mostrar('choose-screen');
+            } catch (e) {
+                mensaje(msg, 'Sin conexión. Revisa tu internet e intenta de nuevo.', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function elegir(i) {
+            familia = grupos[i];
+
+            // Si envió una solicitud manual que aún no se valida, se le recuerda que está pendiente
+            if (familia.pendiente) { mostrarPendiente(familia); return; }
+
+            // Si ya se registró antes, se vuelve a mostrar su pantalla verde con la hora original
+            if (familia.registrado) { mostrarExito(familia, familia.hora, true); return; }
+
+            $('conf-nombre').innerText = familia.anfitrion;
+            $('conf-doc').innerText = familia.documento;
+            $('conf-puesto-label').innerText = familia.etiquetaTipo;
+            $('conf-puesto').innerText = familia.etiqueta;
+            $('conf-puesto-row').hidden = !familia.etiqueta;
+            $('conf-sede-label').innerText = familia.sedes.length > 1 ? 'Locales' : 'Local';
+            crearChips($('conf-sedes'), familia.sedes);
+
+            // Hijos: todos marcados; se desmarca a quien no vino
+            $('conf-hijos-row').hidden = !familia.hijos.length;
+            document.querySelector('.ayuda').hidden = familia.hijos.length < 2;
+            $('conf-hijos').replaceChildren(...familia.hijos.map(h => {
+                const label = document.createElement('label');
+                label.className = 'hijo-op';
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.checked = true;
+                cb.value = h.id;
+                const txt = document.createElement('span');
+                const n = document.createElement('span');
+                n.className = 'hijo-nombre';
+                n.textContent = h.nombre;
+                const e = document.createElement('span');
+                e.className = 'hijo-edad';
+                e.textContent = edadTexto(h.edad);
+                txt.append(n, e);
+                label.append(cb, txt);
+                return label;
+            }));
+
+            mensaje($('confirm-msg'), '');
+            mostrar('confirm-screen');
+            $('confirm-screen').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function mostrarExito(f, horaIso, yaEstaba) {
+            $('ok-nombre').innerText = f.anfitrion;
+            $('ok-doc').innerText = f.documento ? 'DOC. ' + f.documento : '';
+            $('ok-puesto').innerText = f.etiqueta;
+            $('ok-puesto').hidden = !f.etiqueta;
+            crearChips($('ok-sedes'), f.sedes);
+
+            // Hijos que ingresaron (y, si alguno no vino, aparece como pendiente)
+            const ingresan = f.hijos.filter(h => h.registrado);
+            $('ok-hijos-box').hidden = !f.hijos.length;
+            $('ok-hijos-titulo').innerText = ingresan.length ? (ingresan.length === 1 ? 'Ingresa con' : `Ingresa con sus ${ingresan.length} hijos`) : 'Hijos';
+            $('ok-hijos').replaceChildren(...f.hijos.map(h => {
+                const d = document.createElement('div');
+                d.className = 'hijo-ok' + (h.registrado ? '' : ' pendiente');
+                const ico = document.createElement('span');
+                ico.className = 'ico';
+                ico.textContent = h.registrado ? '🎈' : '⏳';
+                const t = document.createElement('div');
+                const b = document.createElement('b');
+                b.textContent = h.nombre;
+                const s = document.createElement('span');
+                s.textContent = h.registrado ? edadTexto(h.edad) : 'No registrado · si llegó, acércate a la mesa de ayuda';
+                t.append(b, s);
+                d.append(ico, t);
+                return d;
+            }));
+
+            $('ok-mensaje').innerHTML = MENSAJE_EVENTO;
+            $('ok-nota').hidden = !yaEstaba;
+            $('ok-hora').innerText = horaIso ? formatoHora(horaIso, true) : '—';
+            $('success-screen').hidden = false;
+            window.scrollTo(0, 0);
+        }
+
+        // ---------- Agregar manualmente ----------
+        function abrirManual() {
+            document.querySelector('.form-manual').reset();
+            $('m-doc').value = limpiarDocumento($('documento').value);
+            $('m-hijos').replaceChildren();
+            agregarFilaHijo();
+            mensaje($('manual-msg'), '');
+            mostrar('manual-screen');
+            window.scrollTo(0, 0);
+            ($('m-doc').value ? $('m-nombre') : $('m-doc')).focus();
+        }
+
+        function agregarFilaHijo() {
+            const fila = document.createElement('div');
+            fila.className = 'fila-hijo';
+            fila.innerHTML = `
+                <input type="text" class="h-nombre" placeholder="Nombres y apellidos" autocomplete="off" autocapitalize="characters">
+                <input type="text" class="h-edad" placeholder="Edad" inputmode="numeric" maxlength="2" autocomplete="off">
+                <button type="button" class="h-quitar" aria-label="Quitar">✕</button>`;
+            fila.querySelector('.h-quitar').onclick = () => { if ($('m-hijos').children.length > 1) fila.remove(); };
+            $('m-hijos').append(fila);
+        }
+
+        function mostrarPendiente(f) {
+            $('pe-nombre').innerText = f.anfitrion;
+            $('pe-doc').innerText = f.documento ? 'DOC. ' + f.documento : '';
+            crearChips($('pe-sedes'), f.sedes);
+            $('pe-hijos').replaceChildren(...f.hijos.map(h => {
+                const d = document.createElement('div');
+                d.className = 'hijo-ok';
+                d.innerHTML = '<span class="ico">🧒</span><div><b></b><span></span></div>';
+                d.querySelector('b').textContent = h.nombre;
+                d.querySelector('div span').textContent = edadTexto(h.edad);
+                return d;
+            }));
+            $('pe-hora').innerText = f.filas[0]?.hora_ingreso ? formatoHora(f.filas[0].hora_ingreso) : '—';
+            $('pending-screen').hidden = false;
+            window.scrollTo(0, 0);
+        }
+
+        async function enviarManual() {
+            const msg = $('manual-msg');
+            const btn = $('btn-manual');
+            const base = {
+                documento: limpiarDocumento($('m-doc').value),
+                anfitrion: normalizar($('m-nombre').value),
+                sede: normalizar($('m-sede').value),
+                puesto: normalizar($('m-puesto').value) || null,
+                segmento: 'AGREGADO MANUAL',
+            };
+            const hijos = [...document.querySelectorAll('#m-hijos .fila-hijo')]
+                .map(f => ({ hijo_nombre: normalizar(f.querySelector('.h-nombre').value), edad: f.querySelector('.h-edad').value.trim() }))
+                .filter(h => h.hijo_nombre || h.edad);
+
+            if (base.documento.length < 6) { mensaje(msg, 'Escribe tu número de documento completo.', 'error'); return; }
+            if (base.anfitrion.split(' ').length < 2) { mensaje(msg, 'Escribe tus nombres y apellidos.', 'error'); return; }
+            if (!base.sede) { mensaje(msg, 'Escribe tu local o área.', 'error'); return; }
+            if (!hijos.length) { mensaje(msg, 'Agrega al menos a un hijo.', 'error'); return; }
+            if (hijos.some(h => h.hijo_nombre.split(' ').length < 2)) { mensaje(msg, 'Escribe nombre y apellido de cada hijo.', 'error'); return; }
+            if (hijos.some(h => !/^\d{1,2}$/.test(h.edad) || Number(h.edad) > 17)) { mensaje(msg, 'Escribe la edad de cada hijo (en números).', 'error'); return; }
+            if (!$('m-declaro').checked) { mensaje(msg, 'Marca la declaración para continuar.', 'error'); return; }
+
+            mensaje(msg, 'Enviando...');
+            btn.disabled = true;
+            try {
+                // Si el documento ya está en la lista o ya tiene una solicitud, no se duplica
+                const existentes = agruparFamilias(await buscarPorDocumento(base.documento));
+                const pendiente = existentes.find(f => f.pendiente);
+                if (pendiente) { mostrarPendiente(pendiente); return; }
+                if (existentes.length) {
+                    mensaje(msg, 'Tu documento ya está en la lista. Vuelve y búscalo con "Buscar mis datos".', 'warn');
+                    return;
+                }
+                await enviarSolicitud(hijos.map(h => ({ ...base, hijo_nombre: h.hijo_nombre, hijo_edad: Number(h.edad) })));
+                const enviada = agruparFamilias(await buscarPorDocumento(base.documento)).find(f => f.pendiente);
+                if (!enviada) throw new Error('no confirmada');
+                mostrarPendiente(enviada);   // solo si la base confirma que se guardó
+            } catch (e) {
+                mensaje(msg, 'No se pudo enviar. Revisa tu internet o acércate a la mesa de ayuda.', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function volver() {
+            familia = null;
+            grupos = [];
+            mostrar('form-screen');
+            mensaje($('form-msg'), '');
+            $('documento').value = '';
+            $('documento').focus();
+        }
+
+        async function confirmar() {
+            if (!familia) return;
+            const msg = $('confirm-msg');
+            const btn = $('btn-confirmar');
+
+            // Filas a registrar: los hijos marcados (o la fila del anfitrión si no tiene hijos anotados)
+            const marcados = [...$('conf-hijos').querySelectorAll('input:checked')].map(cb => Number(cb.value));
+            const ids = familia.hijos.length ? marcados : familia.ids;
+            if (!ids.length) { mensaje(msg, 'Marca al menos a un hijo que venga hoy.', 'error'); return; }
+
+            mensaje(msg, 'Registrando...');
+            btn.disabled = true;
+
+            try {
+                // La pantalla verde solo aparece si la base confirma que guardó el ingreso
+                const hora = await marcarIngreso(ids);
+                const actual = await releerFamilia(familia);
+                if (hora) { mostrarExito(actual, hora, false); return; }
+
+                // Ya estaba registrado (p. ej. desde otro celular): mostrar su registro original
+                mostrarExito(actual, actual.hora, true);
+            } catch (e) {
+                mensaje(msg, 'No se pudo registrar. Revisa tu internet o acércate a la mesa de ayuda.', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

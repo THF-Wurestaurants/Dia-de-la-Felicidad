@@ -1,0 +1,8 @@
+# Datos personales del personal y de sus hijos: nunca subir al repositorio
+*.xlsx
+*.XLSX
+*.xls
+*.csv
+datos/
+temp/
+__pycache__/

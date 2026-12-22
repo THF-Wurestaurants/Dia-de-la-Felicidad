@@ -1,0 +1,6 @@
+datos/
+temp/
+*.xlsx
+*.XLSX
+*.csv
+herramientas/

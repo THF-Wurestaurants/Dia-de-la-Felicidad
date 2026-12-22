@@ -1,0 +1,405 @@
+/* Estilo Día de la Felicidad · Wu Restaurantes (paleta temporal hasta tener logo y fondo) */
+:root {
+    --bg-top: #2F6FE4;
+    --bg-mid: #1A3FA0;
+    --bg-bottom: #0D1E55;
+    --ink: #191413;
+    --red: #D0312A;
+    --red-deep: #BF0C22;
+    --orange: #F58220;
+    --yellow: #FFC20E;
+    --lime: #2EC4B6;
+    --coral: #FF6B6B;
+    --pink: #FF8FC7;
+    --blue: #1E6FE0;
+    --ok: #008C50;
+    --text: #FFFFFF;
+    --muted: rgba(255, 255, 255, 0.78);
+    --glass: rgba(255, 255, 255, 0.08);
+    --glass-line: rgba(255, 255, 255, 0.18);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { margin: 0; }
+body {
+    font-family: 'Inter', Arial, sans-serif;
+    color: var(--text);
+    background:
+        radial-gradient(circle at 12% 18%, rgba(255, 194, 14, .55) 0 5px, transparent 6px),
+        radial-gradient(circle at 86% 12%, rgba(255, 107, 107, .6) 0 6px, transparent 7px),
+        radial-gradient(circle at 78% 38%, rgba(46, 196, 182, .6) 0 4px, transparent 5px),
+        radial-gradient(circle at 8% 62%, rgba(255, 143, 199, .55) 0 5px, transparent 6px),
+        radial-gradient(circle at 92% 74%, rgba(255, 194, 14, .5) 0 4px, transparent 5px),
+        radial-gradient(ellipse 120% 70% at 50% 0%, var(--bg-top) 0%, var(--bg-mid) 45%, var(--bg-bottom) 100%) var(--bg-bottom) no-repeat;
+    background-attachment: fixed;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    display: flex;
+    flex-direction: column;
+    -webkit-text-size-adjust: 100%;
+}
+
+/* Texto pequeño debajo del registro */
+.fine-print {
+    margin: 22px 0 0;
+    font-family: 'Poppins', Arial, sans-serif;
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    line-height: 1.6;
+    color: var(--muted);
+}
+.fine-print img { display: block; height: 28px; width: auto; margin: 0 auto 8px; opacity: 0.9; }
+
+/* ---------- Contenido ---------- */
+main {
+    width: 100%;
+    max-width: 480px;
+    margin: auto; /* centrado vertical y horizontal */
+    padding: 28px 16px 32px;
+    text-align: center;
+}
+
+.event-logo { width: min(78vw, 320px); height: auto; display: block; margin: 0 auto 20px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.45)); }
+.event-logo-text {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-weight: 800;
+    font-style: italic;
+    font-size: clamp(54px, 18vw, 84px);
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+    margin: 8px 0 20px;
+    background: linear-gradient(90deg, var(--blue), var(--lime) 40%, var(--yellow) 60%, var(--orange) 80%, var(--red));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,.5));
+}
+.event-logo-text span { display: block; color: #fff; -webkit-text-fill-color: #fff; font-size: 0.62em; }
+
+/* Tarjeta */
+.card {
+    background: var(--glass);
+    border: 1px solid var(--glass-line);
+    border-radius: 20px;
+    padding: 20px 16px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    text-align: center;
+}
+.card h2 {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-weight: 800;
+    font-style: italic;
+    font-size: clamp(20px, 6vw, 24px);
+    margin: 0 0 6px;
+}
+.card p { color: var(--muted); margin: 0 0 14px; font-size: 15px; line-height: 1.4; }
+
+input[type="text"] {
+    display: block;
+    width: 100%;
+    padding: 16px;
+    margin: 0 0 12px;
+    font-family: 'Poppins', Arial, sans-serif;
+    font-weight: 700;
+    font-size: 20px; /* 16px o más evita el zoom automático en iPhone */
+    letter-spacing: 0.08em;
+    text-align: center;
+    color: var(--ink);
+    background: #fff;
+    border: 3px solid transparent;
+    border-radius: 14px;
+}
+input[type="text"]::placeholder { color: #9a9a9a; letter-spacing: 0; font-weight: 500; font-size: 16px; }
+input[type="text"]:focus { outline: none; border-color: var(--yellow); }
+
+/* Botones */
+.btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 56px;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: 'Poppins', Arial, sans-serif;
+    font-weight: 800;
+    font-style: italic;
+    font-size: 16px;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .1s, background-color .15s;
+}
+.btn:active { transform: scale(0.98); }
+.btn:disabled { opacity: 0.6; cursor: wait; }
+.btn-primary {
+    color: #fff;
+    background: linear-gradient(180deg, #E5453C 0%, var(--red) 55%, var(--red-deep) 100%);
+    box-shadow: 0 6px 18px rgba(208, 49, 42, 0.45);
+    padding-left: 8px;
+}
+.btn-primary .star {
+    flex: 0 0 40px;
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: var(--yellow);
+    color: var(--red-deep);
+    display: grid; place-items: center;
+    font-style: normal;
+    font-size: 20px;
+}
+.btn-primary .btn-label { flex: 1; }
+.btn-secondary {
+    margin-top: 10px;
+    color: #fff;
+    background: transparent;
+    border: 2px solid var(--glass-line);
+    font-size: 14px;
+    min-height: 48px;
+}
+
+.card .msg, .msg { min-height: 1.4em; margin: 14px 0 0; font-weight: 700; font-size: 15px; }
+.msg.error { color: #FFB4AE; }
+.msg.warn { color: var(--yellow); }
+.msg.ok { color: #9BE7B8; }
+
+/* Datos de la persona */
+.data-list { text-align: left; margin: 4px 0 18px; }
+.data-row { padding: 10px 0; border-bottom: 1px solid var(--glass-line); }
+.data-row:last-child { border-bottom: none; }
+.data-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+}
+.data-value {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-weight: 700;
+    font-size: 19px;
+    line-height: 1.25;
+    word-break: break-word;
+}
+.data-value.doc { letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+/* Pantalla de acceso aprobado */
+.success {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    overflow-y: auto;
+    background: radial-gradient(ellipse at 50% 20%, #12B76A 0%, var(--ok) 60%, #00653A 100%);
+    color: #fff;
+    text-align: center;
+    padding: max(28px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+.success .check {
+    width: clamp(96px, 28vw, 128px);
+    height: clamp(96px, 28vw, 128px);
+    border-radius: 50%;
+    background: #fff;
+    color: var(--ok);
+    display: grid; place-items: center;
+    font-size: clamp(56px, 16vw, 76px);
+    font-weight: 800;
+    margin-bottom: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.25);
+}
+.success h1 {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-weight: 800;
+    font-style: italic;
+    font-size: clamp(26px, 8.5vw, 38px);
+    margin: 0 0 14px;
+}
+.success .person {
+    width: 100%;
+    max-width: 420px;
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 18px;
+    padding: 16px;
+}
+.success .person .name {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-weight: 800;
+    font-size: clamp(20px, 6.4vw, 28px);
+    line-height: 1.2;
+    margin: 0 0 6px;
+    word-break: break-word;
+}
+.success .person .doc { font-weight: 600; letter-spacing: 0.08em; margin: 0 0 10px; }
+.success .chips { justify-content: center; }
+.success .hint { margin: 22px 0 4px; font-size: 15px; }
+.success .time {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-weight: 800;
+    font-size: clamp(30px, 11vw, 46px);
+    font-variant-numeric: tabular-nums;
+    margin: 0;
+}
+
+/* Elegir persona cuando un número coincide con varias */
+.choices { display: flex; flex-direction: column; gap: 10px; margin-bottom: 4px; }
+.choice {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    width: 100%;
+    padding: 14px 16px;
+    text-align: left;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+    border: 2px solid var(--glass-line);
+    border-radius: 14px;
+    cursor: pointer;
+    font: inherit;
+    -webkit-tap-highlight-color: transparent;
+}
+.choice:active, .choice:hover { border-color: var(--yellow); }
+.choice-name { font-family: 'Poppins', Arial, sans-serif; font-weight: 700; font-size: 17px; }
+.choice-sede { font-size: 13px; color: var(--muted); }
+
+.success .nota {
+    margin: 16px 0 0;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.18);
+    font-weight: 700;
+    font-size: 14px;
+}
+.success .time-label { margin: 18px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.8; }
+
+/* Aviso de la cuponera en la pantalla verde */
+.success .aviso {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 420px;
+    margin-top: 18px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--yellow);
+    color: var(--ink);
+    text-align: left;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+}
+.success .aviso-icono { font-size: 32px; line-height: 1; flex: 0 0 auto; }
+.success .aviso p { margin: 0; font-size: 17px; line-height: 1.3; font-weight: 600; }
+.success .aviso b { font-family: 'Poppins', Arial, sans-serif; font-weight: 800; text-transform: uppercase; }
+
+/* Puesto */
+.data-value.cargo { font-size: 16px; font-weight: 600; }
+.success .person .cargo { margin: 0 0 6px; font-weight: 600; font-size: 15px; opacity: 0.95; }
+
+/* ---------- Día de la Felicidad: hijos ---------- */
+.event-logo-text { font-size: clamp(40px, 13vw, 60px); font-style: normal; line-height: 0.95;
+    background: linear-gradient(90deg, var(--yellow), var(--coral) 50%, var(--pink)); -webkit-background-clip: text; background-clip: text; }
+.event-logo-text span { font-size: 0.5em; letter-spacing: 0.02em; margin-bottom: 4px; }
+
+/* Lista de hijos en "¿Eres tú?": se marca quiénes vienen hoy */
+.hijos-check { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.hijo-op {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 2px solid var(--glass-line);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.hijo-op:has(input:checked) { border-color: var(--yellow); background: rgba(255, 194, 14, 0.14); }
+.hijo-op input { width: 24px; height: 24px; accent-color: var(--yellow); flex: 0 0 auto; margin: 0; }
+.hijo-op.hecho { opacity: 0.65; cursor: default; }
+.hijo-nombre { font-family: 'Poppins', Arial, sans-serif; font-weight: 700; font-size: 16px; line-height: 1.2; display: block; }
+.hijo-edad { font-size: 13px; color: var(--muted); }
+.ayuda { font-size: 13px !important; margin: 8px 0 0 !important; text-align: left; }
+
+/* Hijos en la pantalla verde */
+.success .hijos-ok { width: 100%; max-width: 420px; margin-top: 12px; text-align: left; }
+.success .hijos-ok .titulo { margin: 0 0 6px 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.85; }
+.success .hijo-ok {
+    display: flex; align-items: center; gap: 12px;
+    background: #fff; color: var(--ink);
+    border-radius: 14px; padding: 10px 14px; margin-bottom: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+.success .hijo-ok .ico { font-size: 26px; line-height: 1; }
+.success .hijo-ok b { display: block; font-family: 'Poppins', Arial, sans-serif; font-size: 17px; line-height: 1.2; }
+.success .hijo-ok span { font-size: 13px; color: #555; }
+.success .hijo-ok.pendiente { background: rgba(255, 255, 255, 0.35); color: #fff; box-shadow: none; }
+.success .hijo-ok.pendiente span { color: #fff; }
+
+/* Aviso de modo prueba */
+.banner-prueba {
+    position: sticky; top: 0; z-index: 20;
+    background: #FFC20E; color: #191413;
+    font: 700 12px/1.3 'Inter', Arial, sans-serif;
+    letter-spacing: 0.04em; text-align: center;
+    padding: 6px 10px;
+}
+.banner-prueba button { font: inherit; border: 1px solid #191413; background: transparent; border-radius: 6px; padding: 2px 8px; cursor: pointer; }
+
+/* ---------- Agregar manualmente ---------- */
+.manual-link { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--glass-line); }
+.manual-link p { margin: 0 0 2px !important; font-size: 14px !important; }
+.manual-link .btn-secondary { margin-top: 6px; }
+.form-manual { text-align: left; }
+.form-manual label {
+    display: block; margin: 0 0 6px 4px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+}
+.form-manual input[type="text"] { font-size: 16px; letter-spacing: 0; text-align: left; padding: 12px 14px; }
+.fila-hijo { display: flex; gap: 8px; align-items: flex-start; }
+.fila-hijo .h-nombre { flex: 1; min-width: 0; }
+.fila-hijo .h-edad { flex: 0 0 70px; text-align: center !important; }
+.fila-hijo .h-quitar {
+    flex: 0 0 40px; height: 50px; border-radius: 12px; cursor: pointer;
+    border: 2px solid var(--glass-line); background: transparent; color: #fff; font-size: 16px;
+}
+.btn-mas {
+    display: block; width: 100%; margin: 0 0 16px; padding: 10px;
+    border: 2px dashed var(--glass-line); border-radius: 12px; background: transparent;
+    color: #fff; font: 600 14px 'Inter', Arial, sans-serif; cursor: pointer;
+}
+.form-manual label.declaro {
+    display: flex; gap: 10px; align-items: flex-start; margin: 0 0 16px;
+    text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 500; color: #fff; line-height: 1.35;
+}
+.declaro input { width: 20px; height: 20px; flex: 0 0 auto; margin: 0; accent-color: var(--yellow); }
+
+/* Solicitud pendiente: ámbar, claramente distinta del verde de acceso aprobado */
+.success.pendiente-screen { background: radial-gradient(ellipse at 50% 20%, #F5A524 0%, #D9800B 60%, #A65F00 100%); }
+.pendiente-screen .check { color: #A65F00; font-size: clamp(48px, 13vw, 64px); }
+.pendiente-screen h1 { margin-bottom: 4px; }
+.pendiente-screen .estado-pend {
+    margin: 0 0 14px; padding: 6px 16px; border-radius: 999px;
+    background: rgba(0, 0, 0, 0.25); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; font-size: 14px;
+}
+.pendiente-screen .aviso { background: #fff; }

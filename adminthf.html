@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#121014">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Día de la Felicidad · Panel de Staff</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="datos/datos_prueba.js"></script>
+    <style>
+        main.admin { max-width: 1320px; text-align: left; padding-top: 24px; }
+
+        /* Encabezado */
+        .admin-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+        .page-title {
+            font-family: 'Poppins', Arial, sans-serif;
+            font-weight: 800;
+            font-style: italic;
+            font-size: clamp(24px, 3vw, 32px);
+            margin: 0;
+        }
+        .updated { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+        .btn-export { color: #fff; background: var(--ok); width: auto; min-height: 48px; padding: 10px 22px; font-size: 15px; }
+
+        /* Indicadores */
+        .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 18px; }
+        .kpi { background: var(--glass); border: 1px solid var(--glass-line); border-radius: 18px; padding: 16px 18px; }
+        .kpi-label { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+        .kpi-value {
+            font-family: 'Poppins', Arial, sans-serif;
+            font-weight: 800;
+            font-size: clamp(30px, 3.4vw, 44px);
+            line-height: 1.1;
+            margin-top: 4px;
+            font-variant-numeric: tabular-nums;
+        }
+        .kpi.main { border-color: rgba(255, 194, 14, 0.5); }
+        .kpi.main .kpi-value { color: var(--yellow); }
+
+        /* Distribución */
+        .admin-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
+        .side { display: flex; flex-direction: column; gap: 18px; }
+        .admin .card { text-align: left; }
+        .admin .card h2 { font-size: 20px; margin-bottom: 12px; }
+
+        /* Herramientas de la tabla */
+        .tools { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+        .tools input, .tools select {
+            font-family: 'Inter', Arial, sans-serif;
+            font-size: 15px;
+            padding: 11px 14px;
+            border-radius: 10px;
+            border: 2px solid transparent;
+            background: #fff;
+            color: var(--ink);
+        }
+        .tools input { flex: 1 1 220px; min-width: 0; }
+        .tools select { flex: 0 1 165px; min-width: 0; cursor: pointer; }
+        .tools #f-estado { flex-basis: 145px; }
+        .tools #f-sede { flex-basis: 190px; }
+        .btn-ultimos {
+            flex: 0 0 auto;
+            font-family: 'Inter', Arial, sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            color: #E6E1EC;
+            background: transparent;
+            border: 1px solid #3A3540;
+            border-radius: 8px;
+            padding: 11px 16px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-ultimos:hover { background: #26222B; }
+        .btn-ultimos.activo { background: #12B76A; border-color: #12B76A; color: #0B1F14; }
+        .tools input:focus, .tools select:focus { outline: none; border-color: var(--yellow); }
+
+        /* Tabla */
+        .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--glass-line); }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        thead th {
+            position: sticky; top: 0;
+            background: rgba(20, 7, 38, 0.95);
+            text-align: left;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+            padding: 11px 12px;
+            white-space: nowrap;
+        }
+        tbody td { padding: 10px 12px; border-top: 1px solid var(--glass-line); vertical-align: middle; }
+        tbody tr:hover { background: rgba(255, 255, 255, 0.05); }
+        td.doc { font-variant-numeric: tabular-nums; letter-spacing: 0.04em; white-space: nowrap; }
+        td.nombre { font-weight: 600; }
+        td.hora { font-variant-numeric: tabular-nums; white-space: nowrap; }
+        td.accion { text-align: right; white-space: nowrap; }
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .badge.ok { background: rgba(18, 183, 106, 0.22); color: #7EE2AE; }
+        .badge.pend { background: rgba(255, 255, 255, 0.1); color: var(--muted); }
+        .badge.em { background: rgba(255, 194, 14, 0.18); color: var(--yellow); margin-left: 6px; }
+        .btn-row {
+            font-family: 'Poppins', Arial, sans-serif;
+            font-weight: 700;
+            font-size: 13px;
+            color: #fff;
+            background: var(--red);
+            border: none;
+            border-radius: 999px;
+            padding: 7px 14px;
+            cursor: pointer;
+        }
+        .btn-row:hover { background: var(--red-deep); }
+        .btn-row:disabled { opacity: 0.6; cursor: wait; }
+        .vacio { text-align: center; color: var(--muted); padding: 28px 12px; }
+
+        .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 14px; color: var(--muted); }
+        .pager button {
+            background: transparent;
+            color: #fff;
+            border: 1px solid var(--glass-line);
+            border-radius: 999px;
+            padding: 8px 16px;
+            cursor: pointer;
+            font: inherit;
+            font-weight: 600;
+        }
+        .pager button:disabled { opacity: 0.35; cursor: default; }
+
+        .no-encontrado {
+            margin-top: 12px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            border: 1px dashed rgba(255, 194, 14, 0.6);
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+        }
+        .admin .no-encontrado p { margin: 0; color: #fff; }
+
+        /* Por local */
+        .local { margin-bottom: 12px; }
+        .local:last-child { margin-bottom: 0; }
+        .local-top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; margin-bottom: 5px; }
+        .local-top b { font-weight: 600; }
+        .local-top span { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .bar { height: 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+        .bar i { display: block; height: 100%; background: var(--yellow); border-radius: 8px; }
+
+        /* Emergencia */
+        .emergencia { border-color: rgba(255, 194, 14, 0.45); }
+        .emergencia summary {
+            font-family: 'Poppins', Arial, sans-serif;
+            font-weight: 800;
+            font-style: italic;
+            font-size: 18px;
+            cursor: pointer;
+            list-style: none;
+        }
+        .emergencia summary::-webkit-details-marker { display: none; }
+        .emergencia summary::after { content: ' ▾'; color: var(--yellow); }
+        .emergencia[open] summary::after { content: ' ▴'; }
+        .emergencia[open] summary { margin-bottom: 12px; }
+        .emergencia label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin: 0 0 6px 4px;
+        }
+        .emergencia input[type="text"] { font-size: 16px; letter-spacing: 0; padding: 12px; text-align: left; }
+        .emergencia .btn { font-size: 14px; }
+
+        /* Registro rápido */
+        .rapido { margin-bottom: 18px; border-color: rgba(208, 49, 42, 0.6); }
+        .rapido-form { display: flex; gap: 12px; }
+        .rapido-form input[type="text"] { flex: 1; min-width: 0; margin: 0; text-align: left; font-size: 22px; padding: 14px 18px; }
+        .rapido-form input[type="text"]::placeholder { font-size: 16px; }
+        .rapido-form .btn { width: 220px; flex: 0 0 auto; }
+        .r-item {
+            display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+            margin-top: 14px; padding: 16px 18px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--glass-line);
+        }
+        .r-info { flex: 1 1 300px; min-width: 0; }
+        .r-nombre { font-family: 'Poppins', Arial, sans-serif; font-weight: 800; font-size: 22px; line-height: 1.2; }
+        .r-cargo { margin-top: 4px; font-size: 15px; font-weight: 600; color: #CFC9D6; }
+        td.cargo { font-size: 13px; color: #CFC9D6; }
+        .r-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+        .r-meta .doc { font-weight: 700; letter-spacing: 0.06em; margin-right: 4px; }
+        .r-item .btn { width: 260px; flex: 0 0 auto; }
+        .r-estado { font-weight: 700; color: var(--yellow); }
+
+        @media (max-width: 1000px) {
+            .rapido-form { flex-direction: column; }
+            .rapido-form .btn, .r-item .btn { width: 100%; }
+            .admin-grid { grid-template-columns: 1fr; }
+            .kpis { grid-template-columns: repeat(2, 1fr); }
+        }
+        /* ---------- Tema de trabajo: oscuro y sobrio ---------- */
+        body.staff { background: #121014; }
+        .staff .card, .staff .kpi {
+            background: #1C191F;
+            border: 1px solid #2E2A33;
+            border-radius: 12px;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
+        .staff .page-title, .staff .card h2, .staff .emergencia summary {
+            font-family: 'Inter', Arial, sans-serif;
+            font-style: normal;
+            font-weight: 700;
+        }
+        .staff .page-title { font-size: 22px; }
+        .staff .card h2, .staff .emergencia summary { font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; color: #CFC9D6; }
+        .staff .kpi-value { font-family: 'Inter', Arial, sans-serif; font-weight: 700; font-size: 34px; }
+        .staff .kpi.main { border-color: #2E2A33; border-left: 4px solid #12B76A; }
+        .staff .kpi.main .kpi-value { color: #7EE2AE; }
+
+        .staff .btn {
+            font-family: 'Inter', Arial, sans-serif;
+            font-style: normal;
+            font-weight: 700;
+            text-transform: none;
+            font-size: 15px;
+            border-radius: 8px;
+            min-height: 48px;
+        }
+        .staff .btn .star { display: none; }
+        .staff .btn-primary { background: var(--red); box-shadow: none; padding-left: 18px; }
+        .staff .btn-primary:hover { background: var(--red-deep); }
+        .staff .btn-export { background: transparent; border: 1px solid #3A3540; color: #E6E1EC; }
+        .staff .btn-export:hover { background: #26222B; }
+        .staff .btn-row { font-family: 'Inter', Arial, sans-serif; border-radius: 6px; }
+
+        .staff input[type="text"], .staff input[type="search"], .staff select {
+            background: #0F0D12;
+            color: #fff;
+            border: 1px solid #3A3540;
+            border-radius: 8px;
+            font-family: 'Inter', Arial, sans-serif;
+            font-weight: 500;
+        }
+        .staff input::placeholder { color: #77707F; }
+        .staff input:focus, .staff select:focus { outline: none; border-color: #8A8494; }
+        .staff .rapido-form input[type="text"] { font-weight: 700; letter-spacing: 0.04em; }
+        .staff .rapido { border-left: 4px solid var(--red); }
+        .staff .emergencia { border-left: 4px solid var(--yellow); }
+
+        .staff thead th { background: #16131A; }
+        .staff tbody tr:hover { background: #24202A; }
+        .staff .chip { background: #2A2630; border-color: #3A3540; }
+        .staff .r-item { background: #232028; border-color: #3A3540; }
+        .staff .r-nombre { font-family: 'Inter', Arial, sans-serif; font-weight: 700; }
+        .staff .bar { background: #2A2630; }
+        .staff .bar i { background: #12B76A; }
+        .staff .no-encontrado { border-color: rgba(255, 194, 14, 0.5); }
+        .staff .fine-print { opacity: 0.5; }
+
+        /* ---------- Día de la Felicidad: hijos en el panel ---------- */
+        .tools #f-seg { flex-basis: 175px; }
+        .tools #q { flex-basis: 200px; }
+        td.hijos { font-size: 13px; color: #CFC9D6; min-width: 180px; }
+        td.hijos .n { display: block; line-height: 1.35; }
+        td.hijos .n.pend { color: #77707F; text-decoration: line-through; }
+        td.hijos .n small { color: #77707F; }
+        .r-hijos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .r-hijo {
+            display: flex; align-items: center; gap: 8px;
+            padding: 8px 12px; border-radius: 8px;
+            background: #1C191F; border: 1px solid #3A3540;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+        }
+        .r-hijo input { width: 18px; height: 18px; accent-color: #12B76A; margin: 0; }
+        .r-hijo small { color: #8A8494; font-weight: 500; }
+        .r-hijo.hecho { border-color: rgba(18, 183, 106, 0.5); color: #7EE2AE; cursor: default; }
+        .r-acciones { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+        .sin-doc { color: #FFC20E; font-size: 12px; font-weight: 700; }
+        .emergencia textarea {
+            display: block; width: 100%; min-height: 84px; margin: 0 0 12px; padding: 12px;
+            font: 500 15px/1.4 'Inter', Arial, sans-serif;
+            background: #0F0D12; color: #fff; border: 1px solid #3A3540; border-radius: 8px; resize: vertical;
+        }
+        .emergencia textarea:focus { outline: none; border-color: #8A8494; }
+        .emergencia .nota-campo { font-size: 12px; color: #8A8494; margin: -6px 0 12px 4px; }
+        @media (max-width: 1000px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+
+        /* Solicitudes manuales por validar */
+        .staff .solicitudes { margin-bottom: 18px; border-left: 4px solid #F5A524; }
+        .contador { display: inline-block; min-width: 26px; padding: 1px 8px; margin-left: 6px; border-radius: 999px; background: #F5A524; color: #191413; text-align: center; }
+        .sol-item { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: 14px 16px; margin-top: 10px; border-radius: 10px; background: #232028; border: 1px solid #3A3540; }
+        .sol-item .r-info { flex: 1 1 320px; }
+        .sol-botones { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-aprobar { background: #12B76A !important; color: #0B1F14 !important; }
+        .btn-rechazar { background: transparent !important; border: 1px solid #3A3540 !important; color: #E6E1EC !important; }
+        .parecido { margin-top: 10px; padding: 8px 12px; border-radius: 8px; border: 1px dashed rgba(255, 194, 14, 0.6); font-size: 13px; color: #FFE08A; }
+        .parecido button { margin-left: 8px; }
+        .badge.auto { background: rgba(245, 165, 36, 0.2); color: #F5C26B; margin-left: 6px; }
+    </style>
+</head>
+<body class="staff">
+
+    <main class="admin">
+        <div class="admin-head">
+            <div>
+                <h1 class="page-title">Control de Ingresos · Día de la Felicidad</h1>
+                <p class="updated" id="actualizado">Cargando datos...</p>
+            </div>
+            <button type="button" class="btn btn-export" id="btn-csv" onclick="descargarCSV()">📥 Descargar reporte (CSV)</button>
+        </div>
+
+        <div class="kpis">
+            <div class="kpi main"><div class="kpi-label">Familias registradas</div><div class="kpi-value" id="k-reg">–</div></div>
+            <div class="kpi"><div class="kpi-label">Niños que ingresaron</div><div class="kpi-value" id="k-ninos">–</div></div>
+            <div class="kpi"><div class="kpi-label">Familias en la lista</div><div class="kpi-value" id="k-total">–</div></div>
+            <div class="kpi"><div class="kpi-label">Asistencia</div><div class="kpi-value" id="k-pct">–</div></div>
+            <div class="kpi"><div class="kpi-label">Agregados a mano</div><div class="kpi-value" id="k-em">–</div></div>
+        </div>
+
+        <section class="card rapido">
+            <h2>⚡ Registro rápido</h2>
+            <form class="rapido-form" onsubmit="event.preventDefault(); buscarRapido();">
+                <input type="text" id="r-doc" placeholder="DNI / CE / Pasaporte, o apellidos del anfitrión, y Enter"
+                       autocomplete="off" autocapitalize="characters" spellcheck="false" autofocus>
+                <button type="submit" class="btn btn-primary" id="r-btn">
+                    <span class="star">★</span><span class="btn-label">Buscar</span>
+                </button>
+            </form>
+            <div id="r-resultados"></div>
+            <p class="msg" id="r-msg"></p>
+        </section>
+
+        <section class="card solicitudes" id="solicitudes" hidden>
+            <h2>⏳ Solicitudes por validar <span class="contador" id="sol-n">0</span></h2>
+            <p class="updated">Personas que se agregaron desde el celular. Pide su DNI y revisa que sea anfitrión antes de aprobar.</p>
+            <div id="sol-lista"></div>
+            <p class="msg" id="sol-msg"></p>
+        </section>
+
+        <div class="admin-grid">
+            <section class="card">
+                <h2>Anfitriones</h2>
+                <div class="tools">
+                    <input type="search" id="q" placeholder="Buscar anfitrión, hijo o documento" autocomplete="off" spellcheck="false">
+                    <select id="f-estado">
+                        <option value="todos">Todos</option>
+                        <option value="registrados">Registrados</option>
+                        <option value="pendientes">Pendientes</option>
+                        <option value="sindoc">Sin documento</option>
+                    </select>
+                    <select id="f-seg">
+                        <option value="">Todos los grupos</option>
+                    </select>
+                    <select id="f-sede">
+                        <option value="">Todos los locales</option>
+                    </select>
+                    <button type="button" class="btn-ultimos" id="btn-ultimos">🕒 Últimos registrados</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Estado</th><th>Anfitrión</th><th>Documento</th><th>Puesto / Franquicia</th><th>Local</th><th>Hijos</th><th>Hora</th><th></th></tr>
+                        </thead>
+                        <tbody id="tbody"></tbody>
+                    </table>
+                </div>
+
+                <div class="pager">
+                    <button type="button" id="prev">‹ Anterior</button>
+                    <span id="pag-info"></span>
+                    <button type="button" id="next">Siguiente ›</button>
+                </div>
+
+                <div class="no-encontrado" id="no-encontrado" hidden>
+                    <p>No está en la lista. ¿Es un error?</p>
+                    <button type="button" class="btn-row" onclick="abrirEmergencia()">Registrar como emergencia</button>
+                </div>
+
+                <p class="msg" id="tabla-msg"></p>
+            </section>
+
+            <div class="side">
+                <section class="card">
+                    <h2>Por local</h2>
+                    <div id="por-local"><p class="updated">Cargando...</p></div>
+                </section>
+
+                <details class="card emergencia" id="emergencia">
+                    <summary>🚨 Registro de emergencia</summary>
+                    <p>Solo si el anfitrión <b>no aparece en la lista</b> por error. Se agrega a la base y queda registrado como ingreso manual.</p>
+                    <form id="form-emergencia" onsubmit="event.preventDefault(); registrarEmergencia();">
+                        <label for="em-doc">Documento del anfitrión *</label>
+                        <input type="text" id="em-doc" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+                        <label for="em-nombre">Nombres y apellidos del anfitrión *</label>
+                        <input type="text" id="em-nombre" autocomplete="off" autocapitalize="words" required>
+                        <label for="em-sede">Local *</label>
+                        <input type="text" id="em-sede" list="lista-sedes" autocomplete="off" required>
+                        <datalist id="lista-sedes"></datalist>
+                        <label for="em-puesto">Puesto</label>
+                        <input type="text" id="em-puesto" autocomplete="off">
+                        <label for="em-hijos">Hijos que ingresan</label>
+                        <textarea id="em-hijos" placeholder="Un hijo por línea. Ej.:&#10;MATEO PÉREZ, 7"></textarea>
+                        <p class="nota-campo">Nombre y, si quieres, la edad después de una coma.</p>
+                        <button type="submit" class="btn btn-primary" id="btn-emergencia">
+                            <span class="star">✓</span><span class="btn-label">Registrar ingreso de emergencia</span>
+                        </button>
+                    </form>
+                    <p class="msg" id="em-msg"></p>
+                </details>
+            </div>
+        </div>
+
+        <p class="fine-print">
+            <img src="assets/wu-logo.png" alt="Wu Restaurantes" onerror="this.remove()">
+            Talento Humano y Felicidad<br>¡Juntos somos felicidad!
+        </p>
+    </main>
+
+    <script src="comun.js"></script>
+    <script>
+        const POR_PAGINA = 50;
+        const REFRESCO_MS = 15000;
+
+        let familias = [];   // todas las familias de la lista (ver agruparFamilias en comun.js)
+        let solicitudes = [];   // agregadas desde el celular, pendientes de validar
+        let solParecidos = [];  // por cada solicitud, personas de la lista con nombre parecido
+        let pagina = 0;
+        let cargando = false;
+
+        const esc = s => (s ?? '').toString().replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const n = v => v.toLocaleString('es-PE');
+
+        function setMsg(el, texto, tipo) {
+            el.className = 'msg' + (tipo ? ' ' + tipo : '');
+            el.innerText = texto;
+        }
+
+        async function cargarDatos() {
+            if (cargando) return;
+            cargando = true;
+            try {
+                const filas = await traerTodas();
+                familias = agruparFamilias(filas.filter(enLista));
+                solicitudes = agruparFamilias(filas.filter(r => r.solicitud === 'pendiente'))
+                    .sort((a, b) => (a.filas[0].hora_ingreso || '').localeCompare(b.filas[0].hora_ingreso || ''));
+                pintarSolicitudes();
+                pintarResumen();
+                pintarTabla();
+                $('actualizado').innerText = 'Actualizado a las ' + formatoHora(new Date().toISOString(), true) + ' · se actualiza cada 15 segundos';
+            } catch (e) {
+                $('actualizado').innerText = '⚠️ No se pudo actualizar (' + (e.message || 'sin conexión') + '). Reintentando...';
+            } finally {
+                cargando = false;
+            }
+        }
+
+        function llenarSelect(sel, primera, valores) {
+            const actual = sel.value;
+            sel.innerHTML = `<option value="">${primera}</option>` + valores.map(s => `<option>${esc(s)}</option>`).join('');
+            sel.value = valores.includes(actual) ? actual : '';
+        }
+
+        function pintarResumen() {
+            const total = familias.length;
+            const reg = familias.filter(f => f.registrado).length;
+            $('k-reg').innerText = n(reg);
+            $('k-ninos').innerText = n(familias.reduce((s, f) => s + f.hijos.filter(h => h.registrado).length, 0));
+            $('k-total').innerText = n(total);
+            $('k-pct').innerText = total ? Math.round(reg * 100 / total) + '%' : '–';
+            $('k-em').innerText = n(familias.filter(f => f.manual).length);
+
+            // Por local (familias): alguien con 2 locales suma en ambos
+            const locales = new Map();
+            familias.forEach(f => f.sedes.forEach(s => {
+                if (!locales.has(s)) locales.set(s, { total: 0, reg: 0 });
+                const l = locales.get(s);
+                l.total++;
+                if (f.registrado) l.reg++;
+            }));
+            const orden = [...locales.entries()].sort((a, b) => b[1].total - a[1].total || a[0].localeCompare(b[0]));
+            $('por-local').innerHTML = orden.length
+                ? orden.map(([s, l]) => `
+                    <div class="local">
+                        <div class="local-top"><b>${esc(s)}</b><span>${l.reg} / ${l.total}</span></div>
+                        <div class="bar"><i style="width:${l.total ? (l.reg * 100 / l.total) : 0}%"></i></div>
+                    </div>`).join('')
+                : '<p class="updated">Sin datos.</p>';
+
+            const nombres = orden.map(([s]) => s).sort((a, b) => a.localeCompare(b));
+            llenarSelect($('f-sede'), 'Todos los locales', nombres);
+            llenarSelect($('f-seg'), 'Todos los grupos', unicos(familias.flatMap(f => f.segmentos)).sort());
+            $('lista-sedes').innerHTML = nombres.map(s => `<option value="${esc(s)}">`).join('');
+        }
+
+        // Busca en anfitrión, hijos y documento. Varias palabras: deben estar todas (en cualquier orden)
+        function coincide(f, q) {
+            const palabras = normalizar(q).split(' ').filter(Boolean);
+            if (!palabras.length) return true;
+            const doc = limpiarDocumento(q);
+            if (f.documento && /\d/.test(doc) && f.documento.includes(doc)) return true;
+            const texto = normalizar(f.anfitrion);
+            if (palabras.every(p => texto.includes(p))) return true;
+            return f.hijos.some(h => { const t = normalizar(h.nombre); return palabras.every(p => t.includes(p)); });
+        }
+
+        function filtradas() {
+            const q = $('q').value.trim();
+            const estado = $('f-estado').value;
+            const sede = $('f-sede').value;
+            const seg = $('f-seg').value;
+            return familias
+                .filter(f => estado === 'todos' || (estado === 'registrados' ? f.registrado : estado === 'pendientes' ? !f.registrado : !f.documento))
+                .filter(f => !sede || f.sedes.includes(sede))
+                .filter(f => !seg || f.segmentos.includes(seg))
+                .filter(f => !q || coincide(f, q))
+                // Registrados primero (el más reciente arriba), luego pendientes por nombre
+                .sort((a, b) =>
+                    (b.registrado - a.registrado) ||
+                    (a.registrado ? (b.hora || '').localeCompare(a.hora || '') : a.anfitrion.localeCompare(b.anfitrion)));
+        }
+
+        // Atajo: solo registrados, sin búsqueda ni filtros, el más reciente arriba
+        const vistaUltimos = () => $('f-estado').value === 'registrados' && !$('q').value.trim() && !$('f-sede').value && !$('f-seg').value;
+
+        $('btn-ultimos').addEventListener('click', () => {
+            if (vistaUltimos()) {
+                $('f-estado').value = 'todos';   // segundo clic: volver a ver todos
+            } else {
+                $('q').value = '';
+                $('f-sede').value = '';
+                $('f-seg').value = '';
+                $('f-estado').value = 'registrados';
+            }
+            pagina = 0;
+            pintarTabla();
+        });
+
+        const hijosCelda = f => f.hijos.length
+            ? f.hijos.map(h => `<span class="n${f.registrado && !h.registrado ? ' pend' : ''}">${esc(h.nombre)} <small>${esc(h.edad ?? '')}</small></span>`).join('')
+            : '–';
+
+        function pintarTabla() {
+            $('btn-ultimos').classList.toggle('activo', vistaUltimos());
+            const lista = filtradas();
+            const paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+            pagina = Math.min(pagina, paginas - 1);
+            const visibles = lista.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA);
+
+            $('tbody').innerHTML = visibles.length
+                ? visibles.map(f => `
+                    <tr>
+                        <td>${f.registrado ? '<span class="badge ok">✓ Ingresó</span>' : '<span class="badge pend">Pendiente</span>'}${f.autoregistro ? '<span class="badge auto">Agregado</span>' : f.manual ? '<span class="badge em">Emergencia</span>' : ''}</td>
+                        <td class="nombre">${esc(f.anfitrion)}</td>
+                        <td class="doc">${f.documento ? esc(f.documento) : '<span class="sin-doc">Sin doc.</span>'}</td>
+                        <td class="cargo">${esc(f.etiqueta) || '–'}</td>
+                        <td>${esc(f.sedes.join(' · '))}</td>
+                        <td class="hijos">${hijosCelda(f)}</td>
+                        <td class="hora">${f.hora ? formatoHora(f.hora) : '–'}</td>
+                        <td class="accion">${f.completo ? '' : `<button type="button" class="btn-row" data-key="${esc(f.key)}">${f.registrado ? 'Agregar hijo' : 'Registrar'}</button>`}</td>
+                    </tr>`).join('')
+                : `<tr><td colspan="8" class="vacio">${familias.length ? 'Sin resultados.' : 'Todavía no hay datos.'}</td></tr>`;
+
+            const desde = lista.length ? pagina * POR_PAGINA + 1 : 0;
+            $('pag-info').innerText = `${desde}–${pagina * POR_PAGINA + visibles.length} de ${n(lista.length)}`;
+            $('prev').disabled = pagina === 0;
+            $('next').disabled = pagina >= paginas - 1;
+
+            // Si se buscó algo que no está en toda la lista, ofrecer registro de emergencia
+            const q = $('q').value.trim();
+            $('no-encontrado').hidden = !(q && familias.length && !familias.some(f => coincide(f, q)));
+        }
+
+        // "Registrar" en la tabla: lleva a la familia al registro rápido para marcar qué hijos vinieron
+        $('tbody').addEventListener('click', e => {
+            const btn = e.target.closest('button[data-key]');
+            if (!btn) return;
+            const f = familias.find(x => x.key === btn.dataset.key);
+            if (!f) return;
+            rapidas = [f];
+            pintarRapidas();
+            setMsg($('r-msg'), '');
+            $('r-doc').value = f.documento || f.anfitrion;
+            document.querySelector('.rapido').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+
+        $('q').addEventListener('input', () => { pagina = 0; setMsg($('tabla-msg'), ''); pintarTabla(); });
+        ['f-estado', 'f-sede', 'f-seg'].forEach(id => $(id).addEventListener('change', () => { pagina = 0; pintarTabla(); }));
+        $('prev').addEventListener('click', () => { pagina--; pintarTabla(); });
+        $('next').addEventListener('click', () => { pagina++; pintarTabla(); });
+
+        // ---------- Solicitudes por validar ----------
+        // Personas de la lista con nombre parecido (p. ej. una franquicia que aún no tiene DNI en la lista)
+        function parecidos(sol) {
+            const palabras = normalizar(sol.anfitrion).split(' ').filter(p => p.length > 2);
+            return familias.filter(f => {
+                const t = normalizar(f.anfitrion).split(' ');
+                return palabras.filter(p => t.includes(p)).length >= 2;
+            }).slice(0, 3);
+        }
+
+        function pintarSolicitudes() {
+            $('solicitudes').hidden = !solicitudes.length;
+            $('sol-n').innerText = solicitudes.length;
+            solParecidos = solicitudes.map(parecidos);
+            $('sol-lista').innerHTML = solicitudes.map((f, i) => {
+                const par = solParecidos[i];
+                return `
+                <div class="sol-item">
+                    <div class="r-info">
+                        <div class="r-nombre">${esc(f.anfitrion)}</div>
+                        ${f.etiqueta ? `<div class="r-cargo">${esc(f.etiqueta)}</div>` : ''}
+                        <div class="r-meta">
+                            <span class="doc">DOC. ${esc(f.documento)}</span>
+                            ${f.sedes.map(s => `<span class="chip">${esc(s)}</span>`).join('')}
+                            <span class="updated">enviada ${formatoHora(f.filas[0].hora_ingreso)}</span>
+                        </div>
+                        <div class="r-hijos">${f.hijos.map(h => `<span class="r-hijo">${esc(h.nombre)} <small>${esc(edadTexto(h.edad))}</small></span>`).join('')}</div>
+                        ${par.map((p, j) => `<div class="parecido">⚠️ Se parece a alguien de la lista: <b>${esc(p.anfitrion)}</b> · ${esc(p.sedes.join(' · '))} · ${p.documento ? 'doc. ' + esc(p.documento) : 'sin documento'}${p.registrado ? ' · ya ingresó' : ''}
+                            <button type="button" class="btn-row" onclick="usarDeLista(${i}, ${j})">Es esta persona</button></div>`).join('')}
+                    </div>
+                    <div class="sol-botones">
+                        <button type="button" class="btn btn-primary btn-aprobar" onclick="resolver(${i}, true, this)">Aprobar ingreso</button>
+                        <button type="button" class="btn btn-rechazar" onclick="resolver(${i}, false, this)">Rechazar</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        async function resolver(i, aprobar, btn) {
+            const f = solicitudes[i];
+            if (!f) return;
+            const accion = aprobar ? 'APROBAR el ingreso' : 'RECHAZAR la solicitud';
+            if (!confirm(`¿${accion} de:\n\n${f.anfitrion}\nDoc. ${f.documento}\nHijos: ${f.hijos.map(h => h.nombre).join(', ')}`)) return;
+            btn.disabled = true;
+            try {
+                const ok = await resolverSolicitud(f.ids, aprobar);
+                setMsg($('sol-msg'), ok ? (aprobar ? `✓ Ingreso aprobado: ${f.anfitrion}` : `Solicitud rechazada: ${f.anfitrion}`) : 'Esa solicitud ya había sido resuelta en otro equipo.', ok ? 'ok' : 'warn');
+                await cargarDatos();
+            } catch (e) {
+                setMsg($('sol-msg'), 'No se pudo guardar: ' + (e.message || 'sin conexión'), 'error');
+                btn.disabled = false;
+            }
+        }
+
+        // La solicitud era de alguien que sí está en la lista: se descarta y se registra a la persona de la lista
+        async function usarDeLista(i, j) {
+            const f = solicitudes[i], p = solParecidos[i]?.[j], key = p?.key;
+            if (!f || !p) return;
+            if (!confirm(`La solicitud de ${f.anfitrion} se descartará y se registrará a la persona de la lista:\n\n${p.anfitrion}\n${p.sedes.join(' · ')}\n\nDespués marca qué hijos vinieron.`)) return;
+            try {
+                await resolverSolicitud(f.ids, false);
+                await cargarDatos();
+                rapidas = [familias.find(x => x.key === key) || p];
+                pintarRapidas();
+                $('r-doc').value = p.documento || p.anfitrion;
+                setMsg($('r-msg'), 'Marca los hijos que vinieron y registra.', 'warn');
+                document.querySelector('.rapido').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } catch (e) {
+                setMsg($('sol-msg'), 'No se pudo guardar: ' + (e.message || 'sin conexión'), 'error');
+            }
+        }
+
+        // ---------- Registro rápido ----------
+        let rapidas = [];   // familias encontradas en el registro rápido
+
+        async function buscarRapido() {
+            const q = $('r-doc').value.trim();
+            const msg = $('r-msg');
+            const btn = $('r-btn');
+            $('r-resultados').replaceChildren();
+            rapidas = [];
+            if (!q) { setMsg(msg, 'Escribe un documento o apellidos.', 'error'); return; }
+
+            setMsg(msg, 'Buscando...');
+            btn.disabled = true;
+            try {
+                // Por documento, directo a la base (dato al instante)
+                const encontradas = await buscarPorDocumento(q);
+                rapidas = agruparFamilias(encontradas.filter(enLista));
+                const tienePendiente = encontradas.some(r => r.solicitud === 'pendiente');
+                if (!rapidas.length && tienePendiente) {
+                    setMsg(msg, 'Esa persona tiene una solicitud por validar: revísala en "Solicitudes por validar".', 'warn');
+                    $('solicitudes').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    return;
+                }
+
+                // Si no es un documento, buscar por apellidos/nombres (del anfitrión o de un hijo)
+                if (!rapidas.length && /[A-Za-zÑñ]{3}/.test(q)) rapidas = familias.filter(f => coincide(f, q)).slice(0, 8);
+
+                if (!rapidas.length) {
+                    $('r-resultados').innerHTML = `
+                        <div class="no-encontrado">
+                            <p>No está en la lista. ¿Es un error?</p>
+                            <button type="button" class="btn-row" onclick="abrirEmergencia($('r-doc').value)">Registrar como emergencia</button>
+                        </div>`;
+                    setMsg(msg, '');
+                    return;
+                }
+                pintarRapidas();
+                setMsg(msg, rapidas.length > 1 ? `Hay ${rapidas.length} coincidencias: elige la correcta.` : '', rapidas.length > 1 ? 'warn' : '');
+            } catch (e) {
+                setMsg(msg, 'No se pudo buscar: ' + (e.message || 'sin conexión'), 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function pintarRapidas() {
+            $('r-resultados').innerHTML = rapidas.map((f, i) => `
+                <div class="r-item">
+                    <div class="r-info">
+                        <div class="r-nombre">${esc(f.anfitrion)}</div>
+                        ${f.etiqueta ? `<div class="r-cargo">${esc(f.etiqueta)}</div>` : ''}
+                        <div class="r-meta">
+                            <span class="doc">${f.documento ? 'DOC. ' + esc(f.documento) : '<span class="sin-doc">SIN DOCUMENTO EN LA LISTA</span>'}</span>
+                            ${f.sedes.map(s => `<span class="chip">${esc(s)}</span>`).join('')}
+                        </div>
+                        ${f.hijos.length ? `<div class="r-hijos" id="rh-${i}">${f.hijos.map(h => h.registrado
+                            ? `<span class="r-hijo hecho">✓ ${esc(h.nombre)} <small>${esc(edadTexto(h.edad))}</small></span>`
+                            : `<label class="r-hijo"><input type="checkbox" value="${h.id}" checked> ${esc(h.nombre)} <small>${esc(edadTexto(h.edad))}</small></label>`).join('')}</div>` : ''}
+                    </div>
+                    <div class="r-acciones">
+                        ${f.registrado ? `<span class="r-estado">✓ Ya ingresó${f.hora ? ' a las ' + formatoHora(f.hora) : ''}</span>` : ''}
+                        ${f.completo ? '' : `<button type="button" class="btn btn-primary" onclick="registrarRapido(${i}, this)">
+                               <span class="star">✓</span><span class="btn-label">${f.registrado ? 'Registrar hijos marcados' : 'Registrar ingreso'}</span>
+                           </button>`}
+                    </div>
+                </div>`).join('');
+        }
+
+        async function registrarRapido(i, btn) {
+            const f = rapidas[i];
+            if (!f) return;
+            const ids = f.hijos.length
+                ? [...document.querySelectorAll(`#rh-${i} input:checked`)].map(cb => Number(cb.value))
+                : f.ids;
+            if (!ids.length) { setMsg($('r-msg'), 'Marca al menos a un hijo.', 'error'); return; }
+            btn.disabled = true;
+            try {
+                const ok = await marcarIngreso(ids);
+                $('r-resultados').replaceChildren();
+                $('r-doc').value = '';
+                const cuantos = f.hijos.length ? ` con ${ids.length} ${ids.length === 1 ? 'hijo' : 'hijos'}` : '';
+                setMsg($('r-msg'), ok ? `✓ ¡Ingreso registrado! ${f.anfitrion}${cuantos}` : `${f.anfitrion} ya estaba registrado.`, ok ? 'ok' : 'warn');
+                $('r-doc').focus();   // listo para el siguiente
+                cargarDatos();
+            } catch (e) {
+                setMsg($('r-msg'), 'No se pudo registrar: ' + (e.message || 'sin conexión'), 'error');
+                btn.disabled = false;
+            }
+        }
+
+        function abrirEmergencia(texto) {
+            const q = (texto ?? $('q').value).trim();
+            // Si lo buscado parece un documento (tiene números y no espacios) va al documento; si no, al nombre
+            if (/\d/.test(q) && !/\s/.test(q)) $('em-doc').value = q; else $('em-nombre').value = q;
+            $('emergencia').open = true;
+            $('emergencia').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            ($('em-doc').value ? $('em-nombre') : $('em-doc')).focus();
+        }
+
+        async function registrarEmergencia() {
+            const msg = $('em-msg');
+            const btn = $('btn-emergencia');
+            const base = {
+                documento: limpiarDocumento($('em-doc').value),
+                anfitrion: normalizar($('em-nombre').value),
+                sede: $('em-sede').value.trim().toUpperCase(),
+                puesto: $('em-puesto').value.trim().toUpperCase() || null,
+                segmento: 'EMERGENCIA',
+            };
+            // Hijos: uno por línea, "NOMBRE, edad"
+            const hijos = $('em-hijos').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+                const m = l.match(/^(.*?)[,\-]\s*(\d{1,2})\s*(años?)?$/i);
+                return m ? { hijo_nombre: normalizar(m[1]), hijo_edad: Number(m[2]) } : { hijo_nombre: normalizar(l), hijo_edad: null };
+            });
+
+            if (!base.documento || !base.anfitrion || !base.sede) { setMsg(msg, 'Completa documento, nombres y local.', 'error'); return; }
+
+            // Si el número ya existe, puede ser la misma persona (entonces usar la tabla)
+            // o un cruce con otra persona (p. ej. un carné de extranjería igual a un DNI)
+            const mismos = familias.filter(f => f.documento && variantesDocumento(base.documento).includes(f.documento));
+            if (mismos.some(f => normalizar(f.anfitrion) === base.anfitrion)) {
+                setMsg(msg, 'Ese anfitrión ya está en la lista. Búscalo y usa "Registrar" o "Agregar hijo".', 'warn');
+                return;
+            }
+            const aviso = mismos.length
+                ? `⚠️ Ese número ya figura en la lista como: ${mismos.map(f => f.anfitrion).join(', ')}.\nSi es OTRA persona, puedes continuar.\n\n`
+                : '';
+            const listaHijos = hijos.length ? '\nHijos: ' + hijos.map(h => h.hijo_nombre).join(', ') : '\n(sin hijos anotados)';
+            if (!confirm(`${aviso}¿Registrar ingreso de emergencia?\n\n${base.anfitrion}\nDoc. ${base.documento}\n${base.sede}${listaHijos}`)) return;
+
+            setMsg(msg, 'Registrando...');
+            btn.disabled = true;
+            try {
+                await insertarEmergencia(hijos.length ? hijos.map(h => ({ ...base, ...h })) : [base]);
+                $('form-emergencia').reset();
+                setMsg(msg, `¡Ingreso de emergencia registrado! ${base.anfitrion}`, 'ok');
+                $('q').value = '';
+                await cargarDatos();
+            } catch (e) {
+                setMsg(msg, 'No se pudo guardar: ' + (e.message || 'sin conexión'), 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function descargarCSV() {
+            const btn = $('btn-csv');
+            btn.disabled = true;
+            try {
+                await cargarDatos(); // datos al momento
+                const reg = familias.filter(f => f.registrado).sort((a, b) => (b.hora || '').localeCompare(a.hora || ''));
+                if (!reg.length) { alert('No hay asistentes registrados todavía.'); return; }
+
+                const celda = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+                let csv = 'Codigo,Anfitrion,Documento,Puesto,Local,Grupo,Hijos_que_ingresaron,N_hijos_ingresaron,Hijos_que_no_vinieron,Hora_Ingreso,Tipo\n';
+                reg.forEach(f => {
+                    const hora = f.hora ? new Date(f.hora).toLocaleString('es-PE') : '';
+                    const si = f.hijos.filter(h => h.registrado), no = f.hijos.filter(h => !h.registrado);
+                    csv += [f.codigos.join(' / '), f.anfitrion, f.documento, f.puestos.join(' / '), f.sedes.join(' / '), f.segmentos.join(' / '),
+                        si.map(h => h.nombre).join(' / '), si.length, no.map(h => h.nombre).join(' / '), hora, f.autoregistro ? 'Agregado (validado)' : f.manual ? 'Emergencia' : 'Lista']
+                        .map(celda).join(',') + '\n';
+                });
+
+                // El BOM (código 0xFEFF) hace que Excel muestre bien las tildes y la ñ
+                const blob = new Blob([String.fromCharCode(0xFEFF) + csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'reporte_dia_felicidad.csv';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        cargarDatos();
+        setInterval(cargarDatos, REFRESCO_MS);
+    </script>
+</body>
+</html>
