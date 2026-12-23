@@ -52,6 +52,11 @@ for r in L:
         sede=lim(r[8]), segmento=seg.replace('FRANQUICIA ', 'FQC '), hijo_nombre=hijo, hijo_edad=edad(r[10]),
         hijo_rango=re.sub(r'^0(?=\d)', '', re.sub(r'\s+', ' ', r[11].strip())), hijo_genero=lim(r[4])))
 
+# Filas agregadas después (ya procesadas y cargadas aparte): se suman para que el archivo quede completo
+extra = os.path.join(salida, 'adicionales_procesados.csv')
+if os.path.exists(extra):
+    out += list(csv.DictReader(open(extra, encoding='utf-8')))
+
 os.makedirs(salida, exist_ok=True)
 with open(os.path.join(salida, 'asistentes.csv'), 'w', newline='', encoding='utf-8') as f:
     w = csv.DictWriter(f, list(out[0])); w.writeheader(); w.writerows(out)
