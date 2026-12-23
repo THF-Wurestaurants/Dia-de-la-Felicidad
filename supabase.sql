@@ -44,3 +44,29 @@ create policy "anon solo inserta emergencias o solicitudes" on public.asistentes
             (registrado = false and solicitud = 'pendiente')
         )
     );
+
+-- ---------------------------------------------------------------------------
+-- Personal activo (reporte histórico, sin provincia): para quien no está en la lista de hijos.
+-- Nadie puede leer esta tabla directamente; solo se consulta por documento con buscar_personal().
+create table if not exists public.personal (
+    documento        text primary key,
+    codigo_personal  text,
+    nombres          text not null,
+    puesto           text,
+    sede             text
+);
+alter table public.personal enable row level security;
+revoke all on public.personal from anon, authenticated;
+
+-- Devuelve solo la persona con ese documento (se aceptan sus variantes con y sin ceros, máximo 6)
+create or replace function public.buscar_personal(documentos text[])
+returns table (documento text, codigo_personal text, nombres text, puesto text, sede text)
+language sql stable security definer set search_path = public
+as $$
+    select p.documento, p.codigo_personal, p.nombres, p.puesto, p.sede
+    from public.personal p
+    where cardinality(documentos) <= 6 and p.documento = any(documentos)
+    limit 5;
+$$;
+revoke all on function public.buscar_personal(text[]) from public;
+grant execute on function public.buscar_personal(text[]) to anon;

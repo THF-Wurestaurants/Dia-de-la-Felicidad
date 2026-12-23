@@ -403,3 +403,17 @@ input[type="text"]:focus { outline: none; border-color: var(--yellow); }
     background: rgba(0, 0, 0, 0.25); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; font-size: 14px;
 }
 .pendiente-screen .aviso { background: #fff; }
+
+/* Hijos nuevos: nombre arriba, edad + género + quitar abajo */
+.fila-hijo { display: block; margin-bottom: 12px; padding-bottom: 4px; }
+.fila-hijo .h-nombre { width: 100%; margin-bottom: 8px; }
+.fila-hijo .h-datos { display: flex; gap: 8px; }
+.fila-hijo .h-edad { flex: 0 0 80px; margin: 0 !important; text-align: center !important; }
+.fila-hijo .h-genero {
+    flex: 1; min-width: 0; height: 50px; padding: 0 12px; border-radius: 14px; border: 3px solid transparent;
+    background: #fff; color: var(--ink); font: 600 16px 'Inter', Arial, sans-serif;
+}
+.fila-hijo .h-genero:focus { outline: none; border-color: var(--yellow); }
+.sin-hijos { margin: 0 0 10px !important; font-size: 14px !important; color: #fff !important; }
+#conf-nuevos { margin-top: 10px; }
+#conf-nuevos input[type="text"] { font-size: 16px; letter-spacing: 0; text-align: left; padding: 12px 14px; }

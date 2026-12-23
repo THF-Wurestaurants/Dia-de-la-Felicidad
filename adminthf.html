@@ -11,7 +11,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="datos/datos_prueba.js"></script>
     <style>
         main.admin { max-width: 1320px; text-align: left; padding-top: 24px; }
 
@@ -310,6 +309,16 @@
         .btn-rechazar { background: transparent !important; border: 1px solid #3A3540 !important; color: #E6E1EC !important; }
         .parecido { margin-top: 10px; padding: 8px 12px; border-radius: 8px; border: 1px dashed rgba(255, 194, 14, 0.6); font-size: 13px; color: #FFE08A; }
         .parecido button { margin-left: 8px; }
+        /* Hijos nuevos en el registro rápido */
+        .btn-agregar-hijo { margin-top: 10px; font-size: 13px; padding: 7px 12px; }
+        .r-nuevos:not(:empty) { margin-top: 10px; }
+        .staff .fila-hijo { display: grid; grid-template-columns: minmax(0, 1fr) 70px 110px 40px; gap: 8px; margin-bottom: 8px; }
+        .staff .fila-hijo .h-datos { display: contents; }
+        .staff .fila-hijo input[type="text"], .staff .fila-hijo select {
+            margin: 0; height: 42px; padding: 0 10px; font-size: 14px; letter-spacing: 0; text-align: left;
+            background: #0F0D12; color: #fff; border: 1px solid #3A3540; border-radius: 8px;
+        }
+        .staff .fila-hijo .h-quitar { height: 42px; border-radius: 8px; border: 1px solid #3A3540; background: transparent; color: #E6E1EC; cursor: pointer; }
         .badge.auto { background: rgba(245, 165, 36, 0.2); color: #F5C26B; margin-left: 6px; }
     </style>
 </head>
@@ -397,6 +406,12 @@
 
             <div class="side">
                 <section class="card">
+                    <h2>Niños por rango</h2>
+                    <p class="updated">Ingresaron / inscritos (incluye agregados)</p>
+                    <div id="por-rango"></div>
+                </section>
+
+                <section class="card">
                     <h2>Por local</h2>
                     <div id="por-local"><p class="updated">Cargando...</p></div>
                 </section>
@@ -415,8 +430,8 @@
                         <label for="em-puesto">Puesto</label>
                         <input type="text" id="em-puesto" autocomplete="off">
                         <label for="em-hijos">Hijos que ingresan</label>
-                        <textarea id="em-hijos" placeholder="Un hijo por línea. Ej.:&#10;MATEO PÉREZ, 7"></textarea>
-                        <p class="nota-campo">Nombre y, si quieres, la edad después de una coma.</p>
+                        <textarea id="em-hijos" placeholder="Un hijo por línea: nombre, edad, F o M. Ej.:&#10;MATEO PÉREZ, 7, M"></textarea>
+                        <p class="nota-campo">Nombre, edad y F (niña) o M (niño), separados por comas.</p>
                         <button type="submit" class="btn btn-primary" id="btn-emergencia">
                             <span class="star">✓</span><span class="btn-label">Registrar ingreso de emergencia</span>
                         </button>
@@ -502,10 +517,31 @@
                     </div>`).join('')
                 : '<p class="updated">Sin datos.</p>';
 
+            pintarRangos();
+
             const nombres = orden.map(([s]) => s).sort((a, b) => a.localeCompare(b));
             llenarSelect($('f-sede'), 'Todos los locales', nombres);
             llenarSelect($('f-seg'), 'Todos los grupos', unicos(familias.flatMap(f => f.segmentos)).sort());
             $('lista-sedes').innerHTML = nombres.map(s => `<option value="${esc(s)}">`).join('');
+        }
+
+        // Niños que ingresaron por rango (y por género donde el regalo es distinto)
+        function pintarRangos() {
+            const grupos = [['0 a 2 años', null], ['3 a 5 años', null], ['6 a 9 años', 'FEMENINO'], ['6 a 9 años', 'MASCULINO'],
+                            ['10 a 12 años', 'FEMENINO'], ['10 a 12 años', 'MASCULINO']];
+            const nombre = (r, g) => r.replace(' años', '') + (g ? (g === 'FEMENINO' ? ' · niñas' : ' · niños') : '');
+            const hijos = familias.flatMap(f => f.hijos);
+            const filas = grupos.map(([r, g]) => {
+                const de = hijos.filter(h => rangoDeEdad(h.edad) === r && (!g || h.genero === g));
+                return [nombre(r, g), de.filter(h => h.registrado).length, de.length];
+            });
+            const sinDato = hijos.filter(h => !grupos.some(([r, g]) => rangoDeEdad(h.edad) === r && (!g || h.genero === g)));
+            if (sinDato.length) filas.push(['Sin edad o género', sinDato.filter(h => h.registrado).length, sinDato.length]);
+            $('por-rango').innerHTML = filas.map(([n, reg, tot]) => `
+                <div class="local">
+                    <div class="local-top"><b>${esc(n)}</b><span>${reg} / ${tot}</span></div>
+                    <div class="bar"><i style="width:${tot ? reg * 100 / tot : 0}%"></i></div>
+                </div>`).join('');
         }
 
         // Busca en anfitrión, hijos y documento. Varias palabras: deben estar todas (en cualquier orden)
@@ -552,7 +588,7 @@
         });
 
         const hijosCelda = f => f.hijos.length
-            ? f.hijos.map(h => `<span class="n${f.registrado && !h.registrado ? ' pend' : ''}">${esc(h.nombre)} <small>${esc(h.edad ?? '')}</small></span>`).join('')
+            ? f.hijos.map(h => `<span class="n${f.registrado && !h.registrado ? ' pend' : ''}">${h.agregado ? '+ ' : ''}${esc(h.nombre)} <small>${esc(h.edad ?? '')}</small></span>`).join('')
             : '–';
 
         function pintarTabla() {
@@ -565,7 +601,7 @@
             $('tbody').innerHTML = visibles.length
                 ? visibles.map(f => `
                     <tr>
-                        <td>${f.registrado ? '<span class="badge ok">✓ Ingresó</span>' : '<span class="badge pend">Pendiente</span>'}${f.autoregistro ? '<span class="badge auto">Agregado</span>' : f.manual ? '<span class="badge em">Emergencia</span>' : ''}</td>
+                        <td>${f.registrado ? '<span class="badge ok">✓ Ingresó</span>' : '<span class="badge pend">Pendiente</span>'}${f.emergencia ? '<span class="badge em">Emergencia</span>' : f.autoregistro ? '<span class="badge auto">Agregado</span>' : ''}</td>
                         <td class="nombre">${esc(f.anfitrion)}</td>
                         <td class="doc">${f.documento ? esc(f.documento) : '<span class="sin-doc">Sin doc.</span>'}</td>
                         <td class="cargo">${esc(f.etiqueta) || '–'}</td>
@@ -691,22 +727,23 @@
             btn.disabled = true;
             try {
                 // Por documento, directo a la base (dato al instante)
-                const encontradas = await buscarPorDocumento(q);
-                rapidas = agruparFamilias(encontradas.filter(enLista));
-                const tienePendiente = encontradas.some(r => r.solicitud === 'pendiente');
-                if (!rapidas.length && tienePendiente) {
-                    setMsg(msg, 'Esa persona tiene una solicitud por validar: revísala en "Solicitudes por validar".', 'warn');
-                    $('solicitudes').scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    return;
+                rapidas = agruparFamilias((await buscarPorDocumento(q)).filter(enLista));
+
+                // Si no está en la lista, ¿es personal activo del histórico?
+                const pareceDoc = /\d{5,}/.test(limpiarDocumento(q));
+                if (!rapidas.length && pareceDoc) {
+                    const personal = await buscarPersonal(q);
+                    rapidas = personal.map(p => ({ ...p, anfitrion: p.nombres, nuevo: true, key: 'nuevo|' + p.documento, ids: [], hijos: [],
+                        sedes: unicos([p.sede]), etiqueta: p.puesto || '', registrado: false, completo: false }));
                 }
 
                 // Si no es un documento, buscar por apellidos/nombres (del anfitrión o de un hijo)
-                if (!rapidas.length && /[A-Za-zÑñ]{3}/.test(q)) rapidas = familias.filter(f => coincide(f, q)).slice(0, 8);
+                if (!rapidas.length && /[A-Za-zÑñ]{3}/.test(q)) rapidas = familias.filter(f => coincide(f, q)).slice(0, 12);
 
                 if (!rapidas.length) {
                     $('r-resultados').innerHTML = `
                         <div class="no-encontrado">
-                            <p>No está en la lista. ¿Es un error?</p>
+                            <p>No está en la lista ni en el histórico de personal.</p>
                             <button type="button" class="btn-row" onclick="abrirEmergencia($('r-doc').value)">Registrar como emergencia</button>
                         </div>`;
                     setMsg(msg, '');
@@ -730,38 +767,54 @@
                         <div class="r-meta">
                             <span class="doc">${f.documento ? 'DOC. ' + esc(f.documento) : '<span class="sin-doc">SIN DOCUMENTO EN LA LISTA</span>'}</span>
                             ${f.sedes.map(s => `<span class="chip">${esc(s)}</span>`).join('')}
+                            ${f.nuevo ? '<span class="sin-doc">EN EL HISTÓRICO · SIN HIJOS INSCRITOS</span>' : ''}
                         </div>
                         ${f.hijos.length ? `<div class="r-hijos" id="rh-${i}">${f.hijos.map(h => h.registrado
                             ? `<span class="r-hijo hecho">✓ ${esc(h.nombre)} <small>${esc(edadTexto(h.edad))}</small></span>`
                             : `<label class="r-hijo"><input type="checkbox" value="${h.id}" checked> ${esc(h.nombre)} <small>${esc(edadTexto(h.edad))}</small></label>`).join('')}</div>` : ''}
+                        <div class="r-nuevos" id="rn-${i}"></div>
+                        <button type="button" class="btn-ultimos btn-agregar-hijo" onclick="crearFilaHijo($('rn-${i}'))">+ Agregar hijo que no aparece</button>
                     </div>
                     <div class="r-acciones">
                         ${f.registrado ? `<span class="r-estado">✓ Ya ingresó${f.hora ? ' a las ' + formatoHora(f.hora) : ''}</span>` : ''}
-                        ${f.completo ? '' : `<button type="button" class="btn btn-primary" onclick="registrarRapido(${i}, this)">
-                               <span class="star">✓</span><span class="btn-label">${f.registrado ? 'Registrar hijos marcados' : 'Registrar ingreso'}</span>
-                           </button>`}
+                        <button type="button" class="btn btn-primary" onclick="registrarRapido(${i}, this)">
+                            <span class="star">✓</span><span class="btn-label">${f.registrado ? 'Registrar hijos' : 'Registrar ingreso'}</span>
+                        </button>
                     </div>
                 </div>`).join('');
+            // Personal sin hijos inscritos: abrir de una vez la fila para escribir al primer hijo
+            rapidas.forEach((f, i) => { if (f.nuevo) crearFilaHijo($('rn-' + i)); });
         }
 
         async function registrarRapido(i, btn) {
             const f = rapidas[i];
             if (!f) return;
-            const ids = f.hijos.length
-                ? [...document.querySelectorAll(`#rh-${i} input:checked`)].map(cb => Number(cb.value))
-                : f.ids;
-            if (!ids.length) { setMsg($('r-msg'), 'Marca al menos a un hijo.', 'error'); return; }
+            const msg = $('r-msg');
+            const marcados = [...document.querySelectorAll(`#rh-${i} input:checked`)].map(cb => Number(cb.value));
+            const nuevos = leerHijos($('rn-' + i));
+            if (nuevos.error) { setMsg(msg, nuevos.error, 'error'); return; }
+            // Anfitrión de la lista sin hijos anotados: se registra su fila
+            const ids = (!f.hijos.length && !f.nuevo && !f.registrado) ? f.ids : marcados;
+            if (!ids.length && !nuevos.hijos.length) { setMsg(msg, f.nuevo ? 'Escribe los datos de al menos un hijo.' : 'Marca o agrega al menos a un hijo.', 'error'); return; }
+
             btn.disabled = true;
             try {
-                const ok = await marcarIngreso(ids);
+                let ok = ids.length ? await marcarIngreso(ids) : null;
+                if (nuevos.hijos.length) {
+                    const base = f.nuevo
+                        ? { codigo_personal: f.codigo_personal, anfitrion: f.anfitrion, documento: f.documento, puesto: f.puesto, sede: f.sede, segmento: 'PERSONAL (HISTÓRICO)' }
+                        : datosAnfitrion(f);
+                    ok = (await agregarRegistrados(nuevos.hijos.map(h => ({ ...base, ...h })))) || ok;
+                }
                 $('r-resultados').replaceChildren();
                 $('r-doc').value = '';
-                const cuantos = f.hijos.length ? ` con ${ids.length} ${ids.length === 1 ? 'hijo' : 'hijos'}` : '';
-                setMsg($('r-msg'), ok ? `✓ ¡Ingreso registrado! ${f.anfitrion}${cuantos}` : `${f.anfitrion} ya estaba registrado.`, ok ? 'ok' : 'warn');
+                const total = ids.length + nuevos.hijos.length;
+                const cuantos = total && (f.hijos.length || nuevos.hijos.length) ? ` con ${total} ${total === 1 ? 'hijo' : 'hijos'}` : '';
+                setMsg(msg, ok ? `✓ ¡Ingreso registrado! ${f.anfitrion}${cuantos}` : `${f.anfitrion} ya estaba registrado.`, ok ? 'ok' : 'warn');
                 $('r-doc').focus();   // listo para el siguiente
                 cargarDatos();
             } catch (e) {
-                setMsg($('r-msg'), 'No se pudo registrar: ' + (e.message || 'sin conexión'), 'error');
+                setMsg(msg, 'No se pudo registrar: ' + (e.message || 'sin conexión'), 'error');
                 btn.disabled = false;
             }
         }
@@ -787,8 +840,11 @@
             };
             // Hijos: uno por línea, "NOMBRE, edad"
             const hijos = $('em-hijos').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
-                const m = l.match(/^(.*?)[,\-]\s*(\d{1,2})\s*(años?)?$/i);
-                return m ? { hijo_nombre: normalizar(m[1]), hijo_edad: Number(m[2]) } : { hijo_nombre: normalizar(l), hijo_edad: null };
+                const [nombre, edad, gen] = l.split(/\s*[,\-]\s*/);
+                const e = (edad || '').match(/\d{1,2}/);
+                const g = normalizar(gen || '')[0];
+                return { hijo_nombre: normalizar(nombre), hijo_edad: e ? Number(e[0]) : null,
+                         hijo_genero: g === 'F' ? 'FEMENINO' : g === 'M' ? 'MASCULINO' : null };
             });
 
             if (!base.documento || !base.anfitrion || !base.sede) { setMsg(msg, 'Completa documento, nombres y local.', 'error'); return; }

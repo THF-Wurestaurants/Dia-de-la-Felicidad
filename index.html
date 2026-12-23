@@ -11,7 +11,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="datos/datos_prueba.js"></script>
 </head>
 <body>
 
@@ -38,10 +37,10 @@
             </div>
         </section>
 
-        <!-- Paso 1c: agregar manualmente (queda pendiente de validación del staff) -->
+        <!-- Paso 1c: agregar manualmente (no está en la lista ni en el histórico) -->
         <section class="card" id="manual-screen" hidden>
             <h2>Agregar manualmente</h2>
-            <p>Tu registro quedará <b>pendiente</b> hasta que el equipo de Talento Humano lo valide en la mesa de ayuda con tu DNI.</p>
+            <p>Completa tus datos y los de tus hijos que vienen hoy.</p>
             <form class="form-manual" onsubmit="event.preventDefault(); enviarManual();">
                 <label for="m-doc">Tu DNI, CE o Pasaporte *</label>
                 <input type="text" id="m-doc" autocomplete="off" autocapitalize="characters" spellcheck="false">
@@ -53,10 +52,10 @@
                 <input type="text" id="m-puesto" autocomplete="off" autocapitalize="characters">
                 <label>Tus hijos que vienen hoy *</label>
                 <div id="m-hijos"></div>
-                <button type="button" class="btn-mas" onclick="agregarFilaHijo()">+ Agregar otro hijo</button>
+                <button type="button" class="btn-mas" onclick="crearFilaHijo($('m-hijos'))">+ Agregar otro hijo</button>
                 <label class="declaro"><input type="checkbox" id="m-declaro"> Declaro que soy anfitrión de Wu Restaurantes y que mis datos son verdaderos.</label>
                 <button type="submit" class="btn btn-primary" id="btn-manual">
-                    <span class="star">➜</span><span class="btn-label">Enviar solicitud</span>
+                    <span class="star">✓</span><span class="btn-label">Registrar mi asistencia</span>
                 </button>
             </form>
             <button type="button" class="btn btn-secondary" onclick="volver()">Volver</button>
@@ -93,9 +92,12 @@
                     <div class="chips" id="conf-sedes"></div>
                 </div>
                 <div class="data-row" id="conf-hijos-row">
-                    <div class="data-label">¿Quiénes vienen hoy?</div>
+                    <div class="data-label" id="conf-hijos-label">¿Quiénes vienen hoy?</div>
+                    <p class="sin-hijos" id="sin-hijos" hidden>No tienes hijos inscritos. Escribe los datos de los que vienen hoy.</p>
                     <div class="hijos-check" id="conf-hijos"></div>
                     <p class="ayuda">Desmarca a quien no vino.</p>
+                    <div class="form-manual" id="conf-nuevos"></div>
+                    <button type="button" class="btn-mas" id="btn-otro" onclick="crearFilaHijo($('conf-nuevos'))">+ Agregar otro hijo</button>
                 </div>
             </div>
             <button type="button" class="btn btn-primary" id="btn-confirmar" onclick="confirmar()">
@@ -126,39 +128,17 @@
         </div>
         <p class="nota" id="ok-nota" hidden>Tu ingreso ya estaba registrado</p>
         <div class="aviso">
-            <span class="aviso-icono">🎁</span>
+            <span class="aviso-icono">🎉</span>
             <p id="ok-mensaje"></p>
         </div>
         <p class="time-label">Hora de registro</p>
         <p class="time" id="ok-hora"></p>
     </section>
 
-    <!-- Solicitud manual enviada: NO es un acceso aprobado -->
-    <section class="success pendiente-screen" id="pending-screen" hidden>
-        <div class="check">⏳</div>
-        <h1>SOLICITUD ENVIADA</h1>
-        <p class="estado-pend">Pendiente de validación</p>
-        <div class="person">
-            <p class="name" id="pe-nombre"></p>
-            <p class="doc" id="pe-doc"></p>
-            <div class="chips" id="pe-sedes"></div>
-        </div>
-        <div class="hijos-ok">
-            <p class="titulo">Hijos registrados</p>
-            <div id="pe-hijos"></div>
-        </div>
-        <div class="aviso">
-            <span class="aviso-icono">🪪</span>
-            <p><b>Acércate a la mesa de ayuda</b> con tu DNI para validar tu ingreso.</p>
-        </div>
-        <p class="time-label">Solicitud enviada a las</p>
-        <p class="time" id="pe-hora"></p>
-    </section>
-
     <script src="comun.js"></script>
     <script>
         // Mensaje de la pantalla verde (se puede cambiar aquí)
-        const MENSAJE_EVENTO = '<b>Muestra tu DNI</b> en la entrada para que tus hijos reciban su regalo.';
+        const MENSAJE_EVENTO = '<b>Muestra esta pantalla</b> en la entrada para ingresar con tus hijos.';
 
         let familia = null;   // anfitrión elegido (ver agruparFamilias en comun.js)
         let grupos = [];      // anfitriones encontrados con el documento buscado
@@ -170,6 +150,7 @@
 
         function mostrar(id) {
             ['form-screen', 'choose-screen', 'confirm-screen', 'manual-screen'].forEach(s => $(s).hidden = s !== id);
+            window.scrollTo(0, 0);
         }
 
         async function buscar() {
@@ -182,30 +163,26 @@
             btn.disabled = true;
 
             try {
-                const data = await buscarPorDocumento(documento);
-                if (!data.length) { mensaje(msg, 'Documento no encontrado. Revisa el número o usa "Agregar manualmente".', 'error'); return; }
+                const data = (await buscarPorDocumento(documento)).filter(enLista);
+                if (data.length) {
+                    mensaje(msg, '');
+                    grupos = agruparFamilias(data);
+                    if (grupos.length === 1) { elegir(0); return; }
+                    mostrarOpciones();
+                    return;
+                }
 
-                mensaje(msg, '');
-                grupos = agruparFamilias(data);
-
-                if (grupos.length === 1) { elegir(0); return; }
-
-                // El número coincide con más de una persona (p. ej. un DNI y un carné de extranjería)
-                $('choices').replaceChildren(...grupos.map((g, i) => {
-                    const b = document.createElement('button');
-                    b.type = 'button';
-                    b.className = 'choice';
-                    b.onclick = () => elegir(i);
-                    const n = document.createElement('span');
-                    n.className = 'choice-name';
-                    n.textContent = g.anfitrion;
-                    const s = document.createElement('span');
-                    s.className = 'choice-sede';
-                    s.textContent = [g.etiqueta, g.sedes.join(' · ')].filter(Boolean).join(' — ');
-                    b.append(n, s);
-                    return b;
-                }));
-                mostrar('choose-screen');
+                // No está en la lista de hijos: ¿es personal activo del histórico?
+                const personal = await buscarPersonal(documento);
+                if (personal.length) {
+                    mensaje(msg, '');
+                    const p = personal[0];
+                    familia = { ...p, anfitrion: p.nombres, nuevo: true, ids: [], hijos: [],
+                                sedes: unicos([p.sede]), etiquetaTipo: 'Puesto', etiqueta: p.puesto || '' };
+                    mostrarConfirmacion();
+                    return;
+                }
+                mensaje(msg, 'Documento no encontrado. Revisa el número o usa "Agregar manualmente".', 'error');
             } catch (e) {
                 mensaje(msg, 'Sin conexión. Revisa tu internet e intenta de nuevo.', 'error');
             } finally {
@@ -213,48 +190,63 @@
             }
         }
 
+        // El número coincide con más de una persona (p. ej. un DNI y un carné de extranjería)
+        function mostrarOpciones() {
+            $('choices').replaceChildren(...grupos.map((g, i) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'choice';
+                b.onclick = () => elegir(i);
+                const n = document.createElement('span');
+                n.className = 'choice-name';
+                n.textContent = g.anfitrion;
+                const s = document.createElement('span');
+                s.className = 'choice-sede';
+                s.textContent = [g.etiqueta, g.sedes.join(' · ')].filter(Boolean).join(' — ');
+                b.append(n, s);
+                return b;
+            }));
+            mostrar('choose-screen');
+        }
+
         function elegir(i) {
             familia = grupos[i];
-
-            // Si envió una solicitud manual que aún no se valida, se le recuerda que está pendiente
-            if (familia.pendiente) { mostrarPendiente(familia); return; }
-
             // Si ya se registró antes, se vuelve a mostrar su pantalla verde con la hora original
             if (familia.registrado) { mostrarExito(familia, familia.hora, true); return; }
+            mostrarConfirmacion();
+        }
 
-            $('conf-nombre').innerText = familia.anfitrion;
-            $('conf-doc').innerText = familia.documento;
-            $('conf-puesto-label').innerText = familia.etiquetaTipo;
-            $('conf-puesto').innerText = familia.etiqueta;
-            $('conf-puesto-row').hidden = !familia.etiqueta;
-            $('conf-sede-label').innerText = familia.sedes.length > 1 ? 'Locales' : 'Local';
-            crearChips($('conf-sedes'), familia.sedes);
+        function mostrarConfirmacion() {
+            const f = familia;
+            $('conf-nombre').innerText = f.anfitrion;
+            $('conf-doc').innerText = f.documento;
+            $('conf-puesto-label').innerText = f.etiquetaTipo;
+            $('conf-puesto').innerText = f.etiqueta;
+            $('conf-puesto-row').hidden = !f.etiqueta;
+            $('conf-sede-label').innerText = f.sedes.length > 1 ? 'Locales' : 'Local';
+            crearChips($('conf-sedes'), f.sedes);
 
-            // Hijos: todos marcados; se desmarca a quien no vino
-            $('conf-hijos-row').hidden = !familia.hijos.length;
-            document.querySelector('.ayuda').hidden = familia.hijos.length < 2;
-            $('conf-hijos').replaceChildren(...familia.hijos.map(h => {
+            // Hijos inscritos: todos marcados; se desmarca a quien no vino
+            $('conf-hijos').replaceChildren(...f.hijos.map(h => {
                 const label = document.createElement('label');
                 label.className = 'hijo-op';
-                const cb = document.createElement('input');
-                cb.type = 'checkbox';
-                cb.checked = true;
-                cb.value = h.id;
-                const txt = document.createElement('span');
-                const n = document.createElement('span');
-                n.className = 'hijo-nombre';
-                n.textContent = h.nombre;
-                const e = document.createElement('span');
-                e.className = 'hijo-edad';
-                e.textContent = edadTexto(h.edad);
-                txt.append(n, e);
-                label.append(cb, txt);
+                label.innerHTML = '<input type="checkbox" checked><span><span class="hijo-nombre"></span><span class="hijo-edad"></span></span>';
+                label.querySelector('input').value = h.id;
+                label.querySelector('.hijo-nombre').textContent = h.nombre;
+                label.querySelector('.hijo-edad').textContent = edadTexto(h.edad);
                 return label;
             }));
+            $('conf-hijos-label').innerText = f.hijos.length ? '¿Quiénes vienen hoy?' : 'Tus hijos que vienen hoy';
+            $('sin-hijos').hidden = f.hijos.length > 0;
+            document.querySelector('.ayuda').hidden = f.hijos.length < 2;
+
+            // Hijos que no estaban inscritos: se escriben aquí
+            $('conf-nuevos').replaceChildren();
+            if (!f.hijos.length) crearFilaHijo($('conf-nuevos'));
+            $('btn-otro').innerText = f.hijos.length ? '+ Vino otro hijo que no aparece' : '+ Agregar otro hijo';
 
             mensaje($('confirm-msg'), '');
             mostrar('confirm-screen');
-            $('confirm-screen').scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
 
         function mostrarExito(f, horaIso, yaEstaba) {
@@ -264,23 +256,17 @@
             $('ok-puesto').hidden = !f.etiqueta;
             crearChips($('ok-sedes'), f.sedes);
 
-            // Hijos que ingresaron (y, si alguno no vino, aparece como pendiente)
+            // Hijos que ingresaron (y, si alguno no vino, aparece como no registrado)
             const ingresan = f.hijos.filter(h => h.registrado);
             $('ok-hijos-box').hidden = !f.hijos.length;
-            $('ok-hijos-titulo').innerText = ingresan.length ? (ingresan.length === 1 ? 'Ingresa con' : `Ingresa con sus ${ingresan.length} hijos`) : 'Hijos';
+            $('ok-hijos-titulo').innerText = ingresan.length === 1 ? 'Ingresa con' : `Ingresa con sus ${ingresan.length} hijos`;
             $('ok-hijos').replaceChildren(...f.hijos.map(h => {
                 const d = document.createElement('div');
                 d.className = 'hijo-ok' + (h.registrado ? '' : ' pendiente');
-                const ico = document.createElement('span');
-                ico.className = 'ico';
-                ico.textContent = h.registrado ? '🎈' : '⏳';
-                const t = document.createElement('div');
-                const b = document.createElement('b');
-                b.textContent = h.nombre;
-                const s = document.createElement('span');
-                s.textContent = h.registrado ? edadTexto(h.edad) : 'No registrado · si llegó, acércate a la mesa de ayuda';
-                t.append(b, s);
-                d.append(ico, t);
+                d.innerHTML = '<span class="ico"></span><div><b></b><span></span></div>';
+                d.querySelector('.ico').textContent = h.registrado ? '🎈' : '⏳';
+                d.querySelector('b').textContent = h.nombre;
+                d.querySelector(':scope > div > span').textContent = h.registrado ? edadTexto(h.edad) : 'No registrado · si llegó, acércate a la mesa de ayuda';
                 return d;
             }));
 
@@ -289,90 +275,6 @@
             $('ok-hora').innerText = horaIso ? formatoHora(horaIso, true) : '—';
             $('success-screen').hidden = false;
             window.scrollTo(0, 0);
-        }
-
-        // ---------- Agregar manualmente ----------
-        function abrirManual() {
-            document.querySelector('.form-manual').reset();
-            $('m-doc').value = limpiarDocumento($('documento').value);
-            $('m-hijos').replaceChildren();
-            agregarFilaHijo();
-            mensaje($('manual-msg'), '');
-            mostrar('manual-screen');
-            window.scrollTo(0, 0);
-            ($('m-doc').value ? $('m-nombre') : $('m-doc')).focus();
-        }
-
-        function agregarFilaHijo() {
-            const fila = document.createElement('div');
-            fila.className = 'fila-hijo';
-            fila.innerHTML = `
-                <input type="text" class="h-nombre" placeholder="Nombres y apellidos" autocomplete="off" autocapitalize="characters">
-                <input type="text" class="h-edad" placeholder="Edad" inputmode="numeric" maxlength="2" autocomplete="off">
-                <button type="button" class="h-quitar" aria-label="Quitar">✕</button>`;
-            fila.querySelector('.h-quitar').onclick = () => { if ($('m-hijos').children.length > 1) fila.remove(); };
-            $('m-hijos').append(fila);
-        }
-
-        function mostrarPendiente(f) {
-            $('pe-nombre').innerText = f.anfitrion;
-            $('pe-doc').innerText = f.documento ? 'DOC. ' + f.documento : '';
-            crearChips($('pe-sedes'), f.sedes);
-            $('pe-hijos').replaceChildren(...f.hijos.map(h => {
-                const d = document.createElement('div');
-                d.className = 'hijo-ok';
-                d.innerHTML = '<span class="ico">🧒</span><div><b></b><span></span></div>';
-                d.querySelector('b').textContent = h.nombre;
-                d.querySelector('div span').textContent = edadTexto(h.edad);
-                return d;
-            }));
-            $('pe-hora').innerText = f.filas[0]?.hora_ingreso ? formatoHora(f.filas[0].hora_ingreso) : '—';
-            $('pending-screen').hidden = false;
-            window.scrollTo(0, 0);
-        }
-
-        async function enviarManual() {
-            const msg = $('manual-msg');
-            const btn = $('btn-manual');
-            const base = {
-                documento: limpiarDocumento($('m-doc').value),
-                anfitrion: normalizar($('m-nombre').value),
-                sede: normalizar($('m-sede').value),
-                puesto: normalizar($('m-puesto').value) || null,
-                segmento: 'AGREGADO MANUAL',
-            };
-            const hijos = [...document.querySelectorAll('#m-hijos .fila-hijo')]
-                .map(f => ({ hijo_nombre: normalizar(f.querySelector('.h-nombre').value), edad: f.querySelector('.h-edad').value.trim() }))
-                .filter(h => h.hijo_nombre || h.edad);
-
-            if (base.documento.length < 6) { mensaje(msg, 'Escribe tu número de documento completo.', 'error'); return; }
-            if (base.anfitrion.split(' ').length < 2) { mensaje(msg, 'Escribe tus nombres y apellidos.', 'error'); return; }
-            if (!base.sede) { mensaje(msg, 'Escribe tu local o área.', 'error'); return; }
-            if (!hijos.length) { mensaje(msg, 'Agrega al menos a un hijo.', 'error'); return; }
-            if (hijos.some(h => h.hijo_nombre.split(' ').length < 2)) { mensaje(msg, 'Escribe nombre y apellido de cada hijo.', 'error'); return; }
-            if (hijos.some(h => !/^\d{1,2}$/.test(h.edad) || Number(h.edad) > 17)) { mensaje(msg, 'Escribe la edad de cada hijo (en números).', 'error'); return; }
-            if (!$('m-declaro').checked) { mensaje(msg, 'Marca la declaración para continuar.', 'error'); return; }
-
-            mensaje(msg, 'Enviando...');
-            btn.disabled = true;
-            try {
-                // Si el documento ya está en la lista o ya tiene una solicitud, no se duplica
-                const existentes = agruparFamilias(await buscarPorDocumento(base.documento));
-                const pendiente = existentes.find(f => f.pendiente);
-                if (pendiente) { mostrarPendiente(pendiente); return; }
-                if (existentes.length) {
-                    mensaje(msg, 'Tu documento ya está en la lista. Vuelve y búscalo con "Buscar mis datos".', 'warn');
-                    return;
-                }
-                await enviarSolicitud(hijos.map(h => ({ ...base, hijo_nombre: h.hijo_nombre, hijo_edad: Number(h.edad) })));
-                const enviada = agruparFamilias(await buscarPorDocumento(base.documento)).find(f => f.pendiente);
-                if (!enviada) throw new Error('no confirmada');
-                mostrarPendiente(enviada);   // solo si la base confirma que se guardó
-            } catch (e) {
-                mensaje(msg, 'No se pudo enviar. Revisa tu internet o acércate a la mesa de ayuda.', 'error');
-            } finally {
-                btn.disabled = false;
-            }
         }
 
         function volver() {
@@ -386,25 +288,85 @@
 
         async function confirmar() {
             if (!familia) return;
+            const f = familia;
             const msg = $('confirm-msg');
             const btn = $('btn-confirmar');
 
-            // Filas a registrar: los hijos marcados (o la fila del anfitrión si no tiene hijos anotados)
             const marcados = [...$('conf-hijos').querySelectorAll('input:checked')].map(cb => Number(cb.value));
-            const ids = familia.hijos.length ? marcados : familia.ids;
-            if (!ids.length) { mensaje(msg, 'Marca al menos a un hijo que venga hoy.', 'error'); return; }
+            const nuevos = leerHijos($('conf-nuevos'));
+            if (nuevos.error) { mensaje(msg, nuevos.error, 'error'); return; }
+            if (!marcados.length && !nuevos.hijos.length) {
+                mensaje(msg, f.hijos.length ? 'Marca al menos a un hijo que venga hoy.' : 'Escribe los datos de al menos un hijo.', 'error');
+                return;
+            }
 
             mensaje(msg, 'Registrando...');
             btn.disabled = true;
-
             try {
                 // La pantalla verde solo aparece si la base confirma que guardó el ingreso
-                const hora = await marcarIngreso(ids);
-                const actual = await releerFamilia(familia);
-                if (hora) { mostrarExito(actual, hora, false); return; }
+                let hora = marcados.length ? await marcarIngreso(marcados) : null;
+                if (nuevos.hijos.length) {
+                    const base = f.nuevo
+                        ? { codigo_personal: f.codigo_personal, anfitrion: f.anfitrion, documento: f.documento, puesto: f.puesto, sede: f.sede, segmento: 'PERSONAL (HISTÓRICO)' }
+                        : datosAnfitrion(f);
+                    const h2 = await agregarRegistrados(nuevos.hijos.map(h => ({ ...base, ...h })));
+                    hora = hora || h2;
+                }
+                const actual = agruparFamilias((await buscarPorDocumento(f.documento)).filter(enLista))
+                    .find(x => normalizar(x.anfitrion) === normalizar(f.anfitrion));
+                if (!actual || !actual.registrado) throw new Error('no confirmado');
+                mostrarExito(actual, hora || actual.hora, !hora);
+            } catch (e) {
+                mensaje(msg, 'No se pudo registrar. Revisa tu internet o acércate a la mesa de ayuda.', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
 
-                // Ya estaba registrado (p. ej. desde otro celular): mostrar su registro original
-                mostrarExito(actual, actual.hora, true);
+        // ---------- Agregar manualmente (no está en la lista ni en el histórico) ----------
+        function abrirManual() {
+            document.querySelector('.form-manual').reset();
+            $('m-doc').value = limpiarDocumento($('documento').value);
+            $('m-hijos').replaceChildren();
+            crearFilaHijo($('m-hijos'));
+            mensaje($('manual-msg'), '');
+            mostrar('manual-screen');
+            ($('m-doc').value ? $('m-nombre') : $('m-doc')).focus();
+        }
+
+        async function enviarManual() {
+            const msg = $('manual-msg');
+            const btn = $('btn-manual');
+            const base = {
+                documento: limpiarDocumento($('m-doc').value),
+                anfitrion: normalizar($('m-nombre').value),
+                sede: normalizar($('m-sede').value),
+                puesto: normalizar($('m-puesto').value) || null,
+                segmento: 'AGREGADO MANUAL',
+            };
+            const nuevos = leerHijos($('m-hijos'));
+
+            if (base.documento.length < 6) { mensaje(msg, 'Escribe tu número de documento completo.', 'error'); return; }
+            if (base.anfitrion.split(' ').length < 2) { mensaje(msg, 'Escribe tus nombres y apellidos.', 'error'); return; }
+            if (!base.sede) { mensaje(msg, 'Escribe tu local o área.', 'error'); return; }
+            if (nuevos.error) { mensaje(msg, nuevos.error, 'error'); return; }
+            if (!nuevos.hijos.length) { mensaje(msg, 'Agrega al menos a un hijo.', 'error'); return; }
+            if (!$('m-declaro').checked) { mensaje(msg, 'Marca la declaración para continuar.', 'error'); return; }
+
+            mensaje(msg, 'Registrando...');
+            btn.disabled = true;
+            try {
+                // Si el documento ya está en la lista o en el histórico, se usa el camino normal
+                const enLaLista = (await buscarPorDocumento(base.documento)).filter(enLista);
+                const delHistorico = enLaLista.length ? [] : await buscarPersonal(base.documento);
+                if (enLaLista.length || delHistorico.length) {
+                    mensaje(msg, 'Tu documento ya está registrado. Vuelve y búscalo con "Buscar mis datos".', 'warn');
+                    return;
+                }
+                const hora = await agregarRegistrados(nuevos.hijos.map(h => ({ ...base, ...h })));
+                const actual = agruparFamilias((await buscarPorDocumento(base.documento)).filter(enLista))[0];
+                if (!actual) throw new Error('no confirmado');
+                mostrarExito(actual, hora, false);   // solo si la base confirma que se guardó
             } catch (e) {
                 mensaje(msg, 'No se pudo registrar. Revisa tu internet o acércate a la mesa de ayuda.', 'error');
             } finally {

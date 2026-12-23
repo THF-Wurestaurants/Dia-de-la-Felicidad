@@ -1,12 +1,17 @@
 // Configuración y funciones compartidas por index.html y adminthf.html
 
-// ⚠️ Datos de Supabase (Project Settings → API). Mientras estén vacíos, el sistema
-// funciona en MODO PRUEBA: usa datos/datos_prueba.js y guarda en este navegador.
+// Datos de Supabase (Project Settings → API). Si se abre la página con ?prueba=1 (o si
+// estos datos están vacíos) funciona en MODO PRUEBA: usa los archivos de datos/ y guarda
+// solo en este navegador, sin tocar la base real.
 const SUPABASE_URL = 'https://baieyuyzntqhxtytxlwi.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_EDOpgC9kFoQcc7RiSqPjDw_3ASZJnpq';
 const TABLA = 'asistentes';
 
-const MODO_PRUEBA = !SUPABASE_URL || !SUPABASE_KEY;
+const MODO_PRUEBA = !SUPABASE_URL || !SUPABASE_KEY || new URLSearchParams(location.search).has('prueba');
+if (MODO_PRUEBA) {
+    // Carga los datos de prueba (solo existen en la computadora, nunca se suben)
+    document.write('<script src="datos/datos_prueba.js"><\/script><script src="datos/personal_prueba.js"><\/script>');
+}
 const db = MODO_PRUEBA ? null : window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const $ = id => document.getElementById(id);
@@ -31,6 +36,10 @@ const formatoHora = (iso, conSegundos) => new Date(iso).toLocaleTimeString('es-P
     hour: '2-digit', minute: '2-digit', ...(conSegundos ? { second: '2-digit' } : {}),
 });
 
+// Rango de edad (los regalos se separan así)
+const rangoDeEdad = e => (e === null || e === '' || isNaN(e)) ? null
+    : Number(e) <= 2 ? '0 a 2 años' : Number(e) <= 5 ? '3 a 5 años' : Number(e) <= 9 ? '6 a 9 años' : '10 a 12 años';
+
 const edadTexto = e => (e === null || e === undefined || e === '') ? '' : (Number(e) === 1 ? '1 año' : Number(e) < 1 ? 'menos de 1 año' : e + ' años');
 
 // Cada fila de la tabla es un HIJO, con los datos de su anfitrión repetidos.
@@ -48,7 +57,7 @@ function agruparFamilias(filas) {
         const horas = f.filas.filter(r => r.registrado && r.hora_ingreso).map(r => r.hora_ingreso).sort();
         const hijos = f.filas
             .filter(r => (r.hijo_nombre ?? '').trim())
-            .map(r => ({ id: r.id, nombre: r.hijo_nombre.trim(), edad: r.hijo_edad, registrado: !!r.registrado, hora: r.hora_ingreso }))
+            .map(r => ({ id: r.id, nombre: r.hijo_nombre.trim(), edad: r.hijo_edad, genero: r.hijo_genero, registrado: !!r.registrado, hora: r.hora_ingreso, agregado: !!r.registro_manual }))
             .sort((a, b) => (Number(b.edad) || 0) - (Number(a.edad) || 0));
         return {
             ...f,
@@ -63,7 +72,8 @@ function agruparFamilias(filas) {
             completo: f.filas.every(r => r.registrado),
             hora: horas[0] || null,
             manual: f.filas.some(r => r.registro_manual),
-            autoregistro: f.filas.some(r => r.solicitud === 'aprobada'),
+            autoregistro: f.filas.some(r => r.solicitud === 'aprobada' || (r.registro_manual && r.segmento !== 'EMERGENCIA')),
+            emergencia: f.filas.some(r => r.segmento === 'EMERGENCIA'),
             pendiente: f.filas.some(r => r.solicitud === 'pendiente'),
         };
     }).map(f => {
@@ -76,10 +86,10 @@ function agruparFamilias(filas) {
 // ======================================================================
 // Acceso a datos. Misma interfaz en Supabase y en modo prueba.
 // ======================================================================
-const COLUMNAS = 'id, codigo_personal, anfitrion, documento, puesto, sede, segmento, hijo_nombre, hijo_edad, registrado, hora_ingreso, registro_manual, solicitud';
+const COLUMNAS = 'id, codigo_personal, anfitrion, documento, puesto, sede, segmento, hijo_nombre, hijo_edad, hijo_rango, hijo_genero, registrado, hora_ingreso, registro_manual, solicitud';
 
 // ----- Modo prueba: los datos viven en el navegador (localStorage) -----
-const CLAVE_PRUEBA = 'felicidad_prueba_v3';
+const CLAVE_PRUEBA = 'felicidad_prueba_v4';
 function leerPrueba() {
     const guardado = localStorage.getItem(CLAVE_PRUEBA);
     if (guardado) return JSON.parse(guardado);
@@ -182,20 +192,79 @@ async function releerFamilia(familia) {
     return agruparFamilias(data)[0];
 }
 
-// Registro de emergencia: una fila por hijo (o una sola si no se anotaron hijos)
+// Personal activo del reporte histórico que no está en la lista de hijos (consulta un solo documento)
+async function buscarPersonal(texto) {
+    const variantes = variantesDocumento(texto);
+    if (MODO_PRUEBA) { await esperar(); return (window.PERSONAL_PRUEBA || []).filter(p => variantes.includes(p.documento)); }
+    const { data, error } = await db.rpc('buscar_personal', { documentos: variantes });
+    if (error) throw error;
+    return data;
+}
+
+// Agrega filas ya registradas (hijos que no estaban, personal sin hijos inscritos, emergencias).
+// Una fila por hijo; devuelve la hora guardada.
 async function insertarEmergencia(filas) {
     const hora = new Date().toISOString();
-    const nuevas = filas.map(f => ({ ...f, registrado: true, hora_ingreso: hora, registro_manual: true }));
+    const nuevas = filas.map(f => ({
+        ...f,
+        hijo_rango: f.hijo_rango ?? rangoDeEdad(f.hijo_edad),
+        registrado: true, hora_ingreso: hora, registro_manual: true,
+    }));
     if (MODO_PRUEBA) {
         await esperar();
         const todas = leerPrueba();
         let id = Math.max(0, ...todas.map(r => r.id));
         nuevas.forEach(r => todas.push({ id: ++id, ...r }));
         guardarPrueba(todas);
-        return;
+        return hora;
     }
     const { error } = await db.from(TABLA).insert(nuevas);
     if (error) throw error;
+    return hora;
+}
+const agregarRegistrados = insertarEmergencia;
+
+// Datos del anfitrión que se repiten en cada fila de hijo
+const datosAnfitrion = f => ({
+    codigo_personal: f.codigos?.[0] ?? f.codigo_personal ?? null,
+    anfitrion: f.anfitrion,
+    documento: f.documento || null,
+    puesto: f.puestos?.[0] ?? f.puesto ?? null,
+    sede: f.sedes?.[0] ?? f.sede ?? null,
+    segmento: f.segmentos?.[0] ?? f.segmento ?? null,
+});
+
+// ----- Filas para escribir hijos nuevos (nombre, edad, género) -----
+function crearFilaHijo(contenedor) {
+    const fila = document.createElement('div');
+    fila.className = 'fila-hijo';
+    fila.innerHTML = `
+        <input type="text" class="h-nombre" placeholder="Nombres y apellidos del hijo(a)" autocomplete="off" autocapitalize="characters">
+        <div class="h-datos">
+            <input type="text" class="h-edad" placeholder="Edad" inputmode="numeric" maxlength="2" autocomplete="off">
+            <select class="h-genero"><option value="">Género</option><option value="FEMENINO">Niña</option><option value="MASCULINO">Niño</option></select>
+            <button type="button" class="h-quitar" aria-label="Quitar">✕</button>
+        </div>`;
+    fila.querySelector('.h-quitar').onclick = () => fila.remove();
+    contenedor.append(fila);
+    fila.querySelector('.h-nombre').focus();
+    return fila;
+}
+
+// Lee las filas escritas. Las vacías se ignoran. Devuelve { hijos } o { error }
+function leerHijos(contenedor) {
+    const hijos = [];
+    for (const f of contenedor.querySelectorAll('.fila-hijo')) {
+        const nombre = normalizar(f.querySelector('.h-nombre').value);
+        const edad = f.querySelector('.h-edad').value.trim();
+        const genero = f.querySelector('.h-genero').value;
+        if (!nombre && !edad && !genero) continue;
+        if (nombre.split(' ').length < 2) return { error: 'Escribe nombre y apellido de cada hijo.' };
+        if (!/^\d{1,2}$/.test(edad) || Number(edad) > 17) return { error: 'Escribe la edad de cada hijo (en números).' };
+        if (!genero) return { error: 'Elige si cada hijo es niña o niño.' };
+        hijos.push({ hijo_nombre: nombre, hijo_edad: Number(edad), hijo_genero: genero });
+    }
+    return { hijos };
 }
 
 function crearChips(contenedor, textos) {
