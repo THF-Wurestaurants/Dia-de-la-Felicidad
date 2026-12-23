@@ -197,7 +197,11 @@ async function buscarPersonal(texto) {
     const variantes = variantesDocumento(texto);
     if (MODO_PRUEBA) { await esperar(); return (window.PERSONAL_PRUEBA || []).filter(p => variantes.includes(p.documento)); }
     const { data, error } = await db.rpc('buscar_personal', { documentos: variantes });
-    if (error) throw error;
+    if (error) {
+        // Si la tabla de personal aún no se cargó, se sigue como "no encontrado"
+        if (/buscar_personal|function|schema cache/i.test(error.message || '')) { console.warn(error.message); return []; }
+        throw error;
+    }
     return data;
 }
 
